@@ -157,6 +157,7 @@ Each folder under `src/` is a NestJS module with its own schemas, DTOs, controll
 | `characters` | Characters and their sections — S.P.E.C.I.A.L., skills, talents, status/conditions, action points, resources, inventory, notes, background — each patched through its own endpoint; also the generated **personal terminal** (a read-only terminal payload derived live from a character, shape-compatible with normal playback) |
 | `campaign-map` | Authored places (slug, type, coordinates, radius, parent, visibility) plus view config; projects a player-safe subset, cascading `isPublic` down the containment tree |
 | `skills-catalog`, `conditions-catalog`, `species-catalog`, `equipment-catalog`, `tag-catalog`, `talents-catalog` | Global, non-campaign-scoped game-data catalogs: readable by any authenticated user, batch-editable by admins |
+| `ai` | The only path to an LLM: global profiles (`anthropic` or `openai-compat`) with encrypted write-only keys, explicit per-campaign links and task assignments, availability states, per-user limits, monthly budget and profile cap, a per-profile queue, and a usage ledger that never stores text. It never falls back to another profile on its own. No end-user feature uses it yet |
 | `configuration` | Shared service behind the per-user and per-campaign client configuration endpoints (CRT preferences and friends), mounted by `users` and `campaigns` |
 | `health`, `common` | Health probe, request-logging middleware, exception filter, guards, shared utils |
 
@@ -176,6 +177,10 @@ API rejects non-admin writes to them anyway.
   toggle player visibility, preview the Pip-Boy's visibility filter, import/export places.
 - **Users** — CRUD, role assignment, password reset.
 - **Catalogs** — skills, conditions, species, equipment, tags, talents.
+- **IA** — admin-only: usage and estimated cost, LLM profiles with a connection test, a
+  campaign's links and task assignments with availability and a trial generation, limits and
+  budget. A model on a home GPU is set up with
+  [`deploy/ai-local-gpu-runbook.md`](./deploy/ai-local-gpu-runbook.md).
 
 ### Emulator — `apps/terminal`
 

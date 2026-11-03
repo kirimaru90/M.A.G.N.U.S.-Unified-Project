@@ -68,6 +68,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/campaign-map/campaign-map-page').then((m) => m.CampaignMapPage),
       },
+      // LLM keys, budgets and usage: every endpoint behind this page is admin-only.
+      {
+        path: 'ai',
+        canMatch: [adminGuard],
+        loadComponent: () => import('./features/ai/ai-page').then((m) => m.AiPage),
+      },
       // Game-data catalogs are admin-only: the API rejects a non-admin PATCH with 403.
       {
         path: 'skills-catalog',

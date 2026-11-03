@@ -6,16 +6,43 @@ function makeService(
   userModel: object,
   terminalModel: object,
   fictionalUserModel: object,
+  aiConfigModel: object = { deleteOne: jest.fn().mockResolvedValue({}) },
 ) {
   return new CampaignsService(
     campaignModel as never,
     userModel as never,
     terminalModel as never,
     fictionalUserModel as never,
+    aiConfigModel as never,
   );
 }
 
 describe('CampaignsService.delete cascade', () => {
+  it("deletes the campaign's AI config", async () => {
+    const campaign = { _id: '507f1f77bcf86cd799439011' };
+    const aiConfigModel = { deleteOne: jest.fn().mockResolvedValue({}) };
+    const svc = makeService(
+      {
+        findByIdAndDelete: jest
+          .fn()
+          .mockReturnValue({ lean: () => Promise.resolve(campaign) }),
+      },
+      { updateMany: jest.fn().mockResolvedValue({}) },
+      {
+        find: jest.fn().mockReturnValue({ lean: () => Promise.resolve([]) }),
+        deleteMany: jest.fn().mockResolvedValue({}),
+      },
+      { deleteMany: jest.fn().mockResolvedValue({}) },
+      aiConfigModel,
+    );
+
+    await svc.delete(campaign._id);
+
+    expect(aiConfigModel.deleteOne).toHaveBeenCalledWith({
+      campaignId: campaign._id,
+    });
+  });
+
   it('clears lastCampaignId and lastCharacterId on users that reference the deleted campaign', async () => {
     const campaignId = '507f1f77bcf86cd799439011';
     const campaign = { _id: { toString: () => campaignId } };

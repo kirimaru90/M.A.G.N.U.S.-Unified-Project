@@ -17,6 +17,7 @@ import { CampaignMapModule } from './campaign-map/campaign-map.module';
 import { QuestsModule } from './quests/quests.module';
 import { CodexModule } from './codex/codex.module';
 import { HealthModule } from './health/health.module';
+import { AiModule } from './ai/ai.module';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 
 @Module({
@@ -43,6 +44,7 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
     QuestsModule,
     CodexModule,
     HealthModule,
+    AiModule,
   ],
 })
 export class AppModule implements NestModule {

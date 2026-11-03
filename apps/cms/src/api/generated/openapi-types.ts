@@ -1177,6 +1177,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List LLM profiles (admin) */
+        get: operations["AiProfilesController_list"];
+        put?: never;
+        /** Create an LLM profile (admin) */
+        post: operations["AiProfilesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an LLM profile (admin) */
+        get: operations["AiProfilesController_get"];
+        put?: never;
+        post?: never;
+        /** Delete an LLM profile (admin) */
+        delete: operations["AiProfilesController_delete"];
+        options?: never;
+        head?: never;
+        /** Update an LLM profile (admin) */
+        patch: operations["AiProfilesController_update"];
+        trace?: never;
+    };
+    "/ai/profiles/{profileId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test a connection: spends no tokens, records no usage (admin) */
+        post: operations["AiProfilesController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/usage/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each profile's month spend and cap (admin) */
+        get: operations["AiProfilesController_usageByProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Links, assignments and limits (admin) */
+        get: operations["AiCampaignController_getConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/config/profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link a profile, idempotent (admin) */
+        put: operations["AiCampaignController_link"];
+        post?: never;
+        /** Unlink a profile and drop its assignments, idempotent (admin) */
+        delete: operations["AiCampaignController_unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/config/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Assign tasks to linked profiles (admin) */
+        patch: operations["AiCampaignController_updateAssignments"];
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/config/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update per-user limits and budget (admin) */
+        patch: operations["AiCampaignController_updateLimits"];
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The state of every task (admin) */
+        get: operations["AiCampaignController_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a generation through the whole gateway (admin) */
+        post: operations["AiCampaignController_trial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{campaignId}/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aggregated usage and budget (admin) */
+        get: operations["AiCampaignController_usageReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1696,6 +1887,226 @@ export interface components {
             isPublic?: boolean;
             /** @description A place slug, or null to clear */
             mapPlaceSlug?: string | null;
+        };
+        AiProfilePricesResponseDto: {
+            input: number;
+            output: number;
+            cacheRead: number;
+            cacheWrite: number;
+        };
+        AiProfileResponseDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            type: "anthropic" | "openai-compat";
+            baseUrl: string | null;
+            model: string;
+            contextTokens: number;
+            maxOutputTokens: number;
+            maxConcurrent: number;
+            maxQueued: number;
+            timeoutMs: number;
+            isEnabled: boolean;
+            prices: components["schemas"]["AiProfilePricesResponseDto"];
+            monthlyCapUsd: number | null;
+            hasApiKey: boolean;
+            apiKeyLast4?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AiProfilePricesDto: {
+            /**
+             * @description USD per million tokens
+             * @default 0
+             */
+            input: number;
+            /**
+             * @description USD per million tokens
+             * @default 0
+             */
+            output: number;
+            /**
+             * @description USD per million tokens
+             * @default 0
+             */
+            cacheRead: number;
+            /**
+             * @description USD per million tokens
+             * @default 0
+             */
+            cacheWrite: number;
+        };
+        CreateAiProfileDto: {
+            name: string;
+            /** @enum {string} */
+            type: "anthropic" | "openai-compat";
+            /** @description Required for openai-compat, e.g. http://100.64.0.2:8080/v1 */
+            baseUrl?: string | null;
+            model: string;
+            contextTokens: number;
+            /** @description Lower than contextTokens */
+            maxOutputTokens: number;
+            /** @default 1 */
+            maxConcurrent: number;
+            /** @default 10 */
+            maxQueued: number;
+            /** @default 120000 */
+            timeoutMs: number;
+            /** @default true */
+            isEnabled: boolean;
+            prices?: components["schemas"]["AiProfilePricesDto"];
+            monthlyCapUsd?: number | null;
+            /** @description Write-only. Stored encrypted and never returned. */
+            apiKey?: string | null;
+        };
+        UpdateAiProfileDto: {
+            name?: string;
+            /** @enum {string} */
+            type?: "anthropic" | "openai-compat";
+            baseUrl?: string | null;
+            model?: string;
+            contextTokens?: number;
+            maxOutputTokens?: number;
+            maxConcurrent?: number;
+            maxQueued?: number;
+            timeoutMs?: number;
+            isEnabled?: boolean;
+            prices?: components["schemas"]["AiProfilePricesDto"];
+            monthlyCapUsd?: number | null;
+            /** @description Absent keeps the key, a string replaces it, null clears it. */
+            apiKey?: string | null;
+        };
+        AiConnectionTestResponseDto: {
+            /** @enum {string} */
+            state: "available" | "starting" | "auth_error" | "unreachable";
+            latencyMs: number;
+            modelFound: boolean;
+            reason?: string;
+        };
+        AiProfileUsageDto: {
+            profileId: string;
+            name: string;
+            monthSpendUsd: number;
+            monthlyCapUsd: number | null;
+        };
+        AiAssignmentsResponseDto: {
+            assistant?: string;
+            chronicler?: string;
+            personality_meta?: string;
+            personality_ingame?: string;
+            guardian?: string;
+            public_lore?: string;
+        };
+        AiLimitsResponseDto: {
+            requestsPerMinutePerUser: number;
+            tokensPerDayPerUser: number;
+            maxPendingPerUser: number;
+            monthlyBudgetUsd: number;
+        };
+        AiCampaignConfigResponseDto: {
+            linkedProfileIds: string[];
+            assignments: components["schemas"]["AiAssignmentsResponseDto"];
+            limits: components["schemas"]["AiLimitsResponseDto"];
+        };
+        UpdateAiAssignmentsDto: {
+            /** @description A linked profile id, or null to remove the assignment */
+            assistant?: string | null;
+            /** @description A linked profile id, or null to remove the assignment */
+            chronicler?: string | null;
+            /** @description A linked profile id, or null to remove the assignment */
+            personality_meta?: string | null;
+            /** @description A linked profile id, or null to remove the assignment */
+            personality_ingame?: string | null;
+            /** @description A linked profile id, or null to remove the assignment */
+            guardian?: string | null;
+            /** @description A linked profile id, or null to remove the assignment */
+            public_lore?: string | null;
+        };
+        UpdateAiLimitsDto: {
+            requestsPerMinutePerUser?: number;
+            tokensPerDayPerUser?: number;
+            maxPendingPerUser?: number;
+            monthlyBudgetUsd?: number;
+        };
+        AiTaskAvailabilityDto: {
+            /** @enum {string} */
+            task: "assistant" | "chronicler" | "personality_meta" | "personality_ingame" | "guardian" | "public_lore";
+            /** @enum {string} */
+            state: "unassigned" | "disabled" | "budget_exhausted" | "available" | "starting" | "auth_error" | "unreachable";
+            profileId: string | null;
+            profileName: string | null;
+        };
+        AiAvailabilityResponseDto: {
+            tasks: components["schemas"]["AiTaskAvailabilityDto"][];
+        };
+        AiTrialDto: {
+            /** @enum {string} */
+            task: "assistant" | "chronicler" | "personality_meta" | "personality_ingame" | "guardian" | "public_lore";
+            prompt: string;
+        };
+        AiUsageTokensDto: {
+            inputTokens: number;
+            outputTokens: number;
+            cacheReadTokens: number;
+            cacheWriteTokens: number;
+        };
+        AiTrialResponseDto: {
+            text: string;
+            profileName: string;
+            model: string;
+            usage: components["schemas"]["AiUsageTokensDto"];
+            costUsd: number;
+            latencyMs: number;
+            usageEstimated: boolean;
+        };
+        AiUsageTotalsDto: {
+            requests: number;
+            inputTokens: number;
+            outputTokens: number;
+            cacheReadTokens: number;
+            cacheWriteTokens: number;
+            /** @description An estimate: the provider bill is authoritative */
+            costUsd: number;
+            /** @description Over successful calls only */
+            avgLatencyMs: number;
+            /** @description Failed or refused attempts */
+            failed: number;
+        };
+        AiUsageRowDto: {
+            requests: number;
+            inputTokens: number;
+            outputTokens: number;
+            cacheReadTokens: number;
+            cacheWriteTokens: number;
+            /** @description An estimate: the provider bill is authoritative */
+            costUsd: number;
+            /** @description Over successful calls only */
+            avgLatencyMs: number;
+            /** @description Failed or refused attempts */
+            failed: number;
+            /** @description Day, profile id, task or user id */
+            key: string;
+            /** @description With groupBy=profile */
+            profileName?: string;
+            /** @description With groupBy=user */
+            username?: string | null;
+        };
+        AiUsageBudgetDto: {
+            monthSpendUsd: number;
+            monthlyBudgetUsd: number;
+        };
+        AiUsageReportDto: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @enum {string} */
+            groupBy: "day" | "profile" | "task" | "user";
+            totals: components["schemas"]["AiUsageTotalsDto"];
+            rows: components["schemas"]["AiUsageRowDto"][];
+            budget: components["schemas"]["AiUsageBudgetDto"];
         };
     };
     responses: never;
@@ -4090,6 +4501,417 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AiProfilesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProfileResponseDto"][];
+                };
+            };
+        };
+    };
+    AiProfilesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAiProfileDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProfileResponseDto"];
+                };
+            };
+            /** @description Name already in use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_SECRETS_KEY not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiProfilesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProfileResponseDto"];
+                };
+            };
+        };
+    };
+    AiProfilesController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Linked to the named campaigns */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiProfilesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProfileResponseDto"];
+                };
+            };
+            /** @description Name already in use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_SECRETS_KEY not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiProfilesController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConnectionTestResponseDto"];
+                };
+            };
+        };
+    };
+    AiProfilesController_usageByProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProfileUsageDto"][];
+                };
+            };
+        };
+    };
+    AiCampaignController_getConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCampaignConfigResponseDto"];
+                };
+            };
+        };
+    };
+    AiCampaignController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCampaignConfigResponseDto"];
+                };
+            };
+            /** @description Unknown profile */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiCampaignController_unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiCampaignController_updateAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiAssignmentsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCampaignConfigResponseDto"];
+                };
+            };
+            /** @description Unlinked profile or unknown task */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiCampaignController_updateLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAiLimitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCampaignConfigResponseDto"];
+                };
+            };
+        };
+    };
+    AiCampaignController_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAvailabilityResponseDto"];
+                };
+            };
+        };
+    };
+    AiCampaignController_trial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiTrialDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTrialResponseDto"];
+                };
+            };
+            /** @description code: context_exceeded */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description code: queue_full */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description code: ai_provider_error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description code: ai_unavailable, with state */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description code: ai_timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiCampaignController_usageReport: {
+        parameters: {
+            query?: {
+                /** @description Inclusive. Defaults to the UTC month */
+                from?: string;
+                /** @description Exclusive. Defaults to the UTC month */
+                to?: string;
+                groupBy?: "day" | "profile" | "task" | "user";
+            };
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageReportDto"];
+                };
             };
         };
     };

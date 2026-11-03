@@ -18,6 +18,10 @@ import {
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
+import {
+  AiCampaignConfig,
+  AiCampaignConfigDocument,
+} from '../ai/schemas/ai-campaign-config.schema';
 
 function toResponse(
   campaign: Campaign & { _id: unknown },
@@ -59,6 +63,8 @@ export class CampaignsService {
     @InjectModel(Terminal.name) private terminalModel: Model<TerminalDocument>,
     @InjectModel(FictionalUser.name)
     private fictionalUserModel: Model<FictionalUserDocument>,
+    @InjectModel(AiCampaignConfig.name)
+    private aiConfigModel: Model<AiCampaignConfigDocument>,
   ) {}
 
   async list(actor?: AuthenticatedUser) {
@@ -107,6 +113,8 @@ export class CampaignsService {
         terminalId: { $in: terminalIds },
       });
     }
+    // Usage events stay: they still count towards a profile's monthly cap.
+    await this.aiConfigModel.deleteOne({ campaignId: campaign._id });
     const campaignId = String(campaign._id);
     await this.userModel.updateMany(
       { lastCampaignId: campaignId },

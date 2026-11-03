@@ -26,6 +26,12 @@ describe('app routes', () => {
     expect(route?.loadComponent).toBeTypeOf('function');
   });
 
+  it('guards and lazily loads the ai route', () => {
+    const route = shellChildren().find((r) => r.path === 'ai');
+    expect(route?.canMatch).toContain(adminGuard);
+    expect(route?.loadComponent).toBeTypeOf('function');
+  });
+
   it('leaves non-catalog routes unguarded by adminGuard', () => {
     const campaigns = shellChildren().find((r) => r.path === 'campaigns');
     expect(campaigns?.canMatch ?? []).not.toContain(adminGuard);

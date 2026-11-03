@@ -10,6 +10,8 @@ services:
       MONGO_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@magnus-mongo:27017/${MONGO_DB}?authSource=admin
       JWT_SECRET: ${JWT_SECRET}
       PORT: 3000
+      # Encrypts LLM API keys at rest; see deploy/README.md. Empty: saving a key fails, the rest of the API works.
+      AI_SECRETS_KEY: ${AI_SECRETS_KEY:-}
       # Same-origin /api through the edge proxy means no cross-origin allow-list is needed.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
     depends_on:

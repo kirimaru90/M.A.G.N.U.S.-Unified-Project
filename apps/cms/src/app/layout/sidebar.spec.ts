@@ -41,6 +41,21 @@ describe('SidebarComponent — Catalogo visibility', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Catalogo');
   });
 
+  it('shows the IA entry to an admin, even with no campaign', () => {
+    const fixture = render({ id: '1', username: 'admin', role: 'admin' });
+    const link = fixture.nativeElement.querySelector('a[href="/ai"]');
+    expect(link).toBeTruthy();
+    expect(link.textContent).toContain('IA');
+  });
+
+  it('hides the IA entry from a player and with no resolved user', () => {
+    const player = render({ id: '2', username: 'player', role: 'player' });
+    expect(player.nativeElement.querySelector('a[href="/ai"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const anonymous = render(null);
+    expect(anonymous.nativeElement.querySelector('a[href="/ai"]')).toBeNull();
+  });
+
   it('always exposes an enabled Terminali link to /terminals, even with no campaign', () => {
     const fixture = render({ id: '2', username: 'player', role: 'player' });
     const link = fixture.nativeElement.querySelector('a[href="/terminals"]');

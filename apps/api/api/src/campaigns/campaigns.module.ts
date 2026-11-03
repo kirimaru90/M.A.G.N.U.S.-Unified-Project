@@ -9,6 +9,10 @@ import {
   FictionalUser,
   FictionalUserSchema,
 } from '../terminals/schemas/fictional-user.schema';
+import {
+  AiCampaignConfig,
+  AiCampaignConfigSchema,
+} from '../ai/schemas/ai-campaign-config.schema';
 import { CampaignAccessGuard } from '../common/guards/campaign-access.guard';
 import { CampaignStateController } from './campaign-state.controller';
 import { CampaignConfigurationController } from './campaign-configuration.controller';
@@ -22,6 +26,7 @@ import { ConfigurationModule } from '../configuration/configuration.module';
       { name: User.name, schema: UserSchema },
       { name: Terminal.name, schema: TerminalSchema },
       { name: FictionalUser.name, schema: FictionalUserSchema },
+      { name: AiCampaignConfig.name, schema: AiCampaignConfigSchema },
     ]),
     StateModule,
     ConfigurationModule,

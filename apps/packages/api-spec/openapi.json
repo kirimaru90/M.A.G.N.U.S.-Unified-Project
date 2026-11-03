@@ -3655,6 +3655,635 @@
           "health"
         ]
       }
+    },
+    "/ai/profiles": {
+      "get": {
+        "operationId": "AiProfilesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiProfileResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List LLM profiles (admin)",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "operationId": "AiProfilesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAiProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Name already in use"
+          },
+          "503": {
+            "description": "AI_SECRETS_KEY not configured"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an LLM profile (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/profiles/{profileId}": {
+      "get": {
+        "operationId": "AiProfilesController_get",
+        "parameters": [
+          {
+            "name": "profileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get an LLM profile (admin)",
+        "tags": [
+          "ai"
+        ]
+      },
+      "patch": {
+        "operationId": "AiProfilesController_update",
+        "parameters": [
+          {
+            "name": "profileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProfileResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Name already in use"
+          },
+          "503": {
+            "description": "AI_SECRETS_KEY not configured"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update an LLM profile (admin)",
+        "tags": [
+          "ai"
+        ]
+      },
+      "delete": {
+        "operationId": "AiProfilesController_delete",
+        "parameters": [
+          {
+            "name": "profileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "409": {
+            "description": "Linked to the named campaigns"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an LLM profile (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/profiles/{profileId}/test": {
+      "post": {
+        "operationId": "AiProfilesController_test",
+        "parameters": [
+          {
+            "name": "profileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiConnectionTestResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Test a connection: spends no tokens, records no usage (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/usage/profiles": {
+      "get": {
+        "operationId": "AiProfilesController_usageByProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiProfileUsageDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Each profile's month spend and cap (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/config": {
+      "get": {
+        "operationId": "AiCampaignController_getConfig",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCampaignConfigResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Links, assignments and limits (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/config/profiles/{profileId}": {
+      "put": {
+        "operationId": "AiCampaignController_link",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "profileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCampaignConfigResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown profile"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Link a profile, idempotent (admin)",
+        "tags": [
+          "ai"
+        ]
+      },
+      "delete": {
+        "operationId": "AiCampaignController_unlink",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "profileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unlink a profile and drop its assignments, idempotent (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/config/assignments": {
+      "patch": {
+        "operationId": "AiCampaignController_updateAssignments",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiAssignmentsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCampaignConfigResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unlinked profile or unknown task"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign tasks to linked profiles (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/config/limits": {
+      "patch": {
+        "operationId": "AiCampaignController_updateLimits",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiLimitsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCampaignConfigResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update per-user limits and budget (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/availability": {
+      "get": {
+        "operationId": "AiCampaignController_availability",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAvailabilityResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The state of every task (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/trial": {
+      "post": {
+        "operationId": "AiCampaignController_trial",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiTrialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTrialResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "code: context_exceeded"
+          },
+          "429": {
+            "description": "code: queue_full"
+          },
+          "502": {
+            "description": "code: ai_provider_error"
+          },
+          "503": {
+            "description": "code: ai_unavailable, with state"
+          },
+          "504": {
+            "description": "code: ai_timeout"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run a generation through the whole gateway (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/ai/usage": {
+      "get": {
+        "operationId": "AiCampaignController_usageReport",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive. Defaults to the UTC month",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive. Defaults to the UTC month",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "profile",
+                "task",
+                "user"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageReportDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Aggregated usage and budget (admin)",
+        "tags": [
+          "ai"
+        ]
+      }
     }
   },
   "info": {
@@ -5372,6 +6001,734 @@
             "description": "A place slug, or null to clear"
           }
         }
+      },
+      "AiProfilePricesResponseDto": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "number"
+          },
+          "output": {
+            "type": "number"
+          },
+          "cacheRead": {
+            "type": "number"
+          },
+          "cacheWrite": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "input",
+          "output",
+          "cacheRead",
+          "cacheWrite"
+        ]
+      },
+      "AiProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "openai-compat"
+            ]
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string"
+          },
+          "contextTokens": {
+            "type": "number"
+          },
+          "maxOutputTokens": {
+            "type": "number"
+          },
+          "maxConcurrent": {
+            "type": "number"
+          },
+          "maxQueued": {
+            "type": "number"
+          },
+          "timeoutMs": {
+            "type": "number"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/AiProfilePricesResponseDto"
+          },
+          "monthlyCapUsd": {
+            "type": "number",
+            "nullable": true
+          },
+          "hasApiKey": {
+            "type": "boolean"
+          },
+          "apiKeyLast4": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "baseUrl",
+          "model",
+          "contextTokens",
+          "maxOutputTokens",
+          "maxConcurrent",
+          "maxQueued",
+          "timeoutMs",
+          "isEnabled",
+          "prices",
+          "monthlyCapUsd",
+          "hasApiKey",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AiProfilePricesDto": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "number",
+            "default": 0,
+            "description": "USD per million tokens"
+          },
+          "output": {
+            "type": "number",
+            "default": 0,
+            "description": "USD per million tokens"
+          },
+          "cacheRead": {
+            "type": "number",
+            "default": 0,
+            "description": "USD per million tokens"
+          },
+          "cacheWrite": {
+            "type": "number",
+            "default": 0,
+            "description": "USD per million tokens"
+          }
+        }
+      },
+      "CreateAiProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "openai-compat"
+            ]
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Required for openai-compat, e.g. http://100.64.0.2:8080/v1"
+          },
+          "model": {
+            "type": "string"
+          },
+          "contextTokens": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxOutputTokens": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Lower than contextTokens"
+          },
+          "maxConcurrent": {
+            "type": "number",
+            "minimum": 1,
+            "default": 1
+          },
+          "maxQueued": {
+            "type": "number",
+            "minimum": 0,
+            "default": 10
+          },
+          "timeoutMs": {
+            "type": "number",
+            "minimum": 1,
+            "default": 120000
+          },
+          "isEnabled": {
+            "type": "boolean",
+            "default": true
+          },
+          "prices": {
+            "$ref": "#/components/schemas/AiProfilePricesDto"
+          },
+          "monthlyCapUsd": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "apiKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Write-only. Stored encrypted and never returned."
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "model",
+          "contextTokens",
+          "maxOutputTokens"
+        ]
+      },
+      "UpdateAiProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "openai-compat"
+            ]
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string"
+          },
+          "contextTokens": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxOutputTokens": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxConcurrent": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxQueued": {
+            "type": "number",
+            "minimum": 0
+          },
+          "timeoutMs": {
+            "type": "number",
+            "minimum": 1
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/AiProfilePricesDto"
+          },
+          "monthlyCapUsd": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "apiKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Absent keeps the key, a string replaces it, null clears it."
+          }
+        }
+      },
+      "AiConnectionTestResponseDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "starting",
+              "auth_error",
+              "unreachable"
+            ]
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "modelFound": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "latencyMs",
+          "modelFound"
+        ]
+      },
+      "AiProfileUsageDto": {
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "monthSpendUsd": {
+            "type": "number"
+          },
+          "monthlyCapUsd": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "profileId",
+          "name",
+          "monthSpendUsd",
+          "monthlyCapUsd"
+        ]
+      },
+      "AiAssignmentsResponseDto": {
+        "type": "object",
+        "properties": {
+          "assistant": {
+            "type": "string"
+          },
+          "chronicler": {
+            "type": "string"
+          },
+          "personality_meta": {
+            "type": "string"
+          },
+          "personality_ingame": {
+            "type": "string"
+          },
+          "guardian": {
+            "type": "string"
+          },
+          "public_lore": {
+            "type": "string"
+          }
+        }
+      },
+      "AiLimitsResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestsPerMinutePerUser": {
+            "type": "number"
+          },
+          "tokensPerDayPerUser": {
+            "type": "number"
+          },
+          "maxPendingPerUser": {
+            "type": "number"
+          },
+          "monthlyBudgetUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "requestsPerMinutePerUser",
+          "tokensPerDayPerUser",
+          "maxPendingPerUser",
+          "monthlyBudgetUsd"
+        ]
+      },
+      "AiCampaignConfigResponseDto": {
+        "type": "object",
+        "properties": {
+          "linkedProfileIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assignments": {
+            "$ref": "#/components/schemas/AiAssignmentsResponseDto"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/AiLimitsResponseDto"
+          }
+        },
+        "required": [
+          "linkedProfileIds",
+          "assignments",
+          "limits"
+        ]
+      },
+      "UpdateAiAssignmentsDto": {
+        "type": "object",
+        "properties": {
+          "assistant": {
+            "type": "string",
+            "nullable": true,
+            "description": "A linked profile id, or null to remove the assignment"
+          },
+          "chronicler": {
+            "type": "string",
+            "nullable": true,
+            "description": "A linked profile id, or null to remove the assignment"
+          },
+          "personality_meta": {
+            "type": "string",
+            "nullable": true,
+            "description": "A linked profile id, or null to remove the assignment"
+          },
+          "personality_ingame": {
+            "type": "string",
+            "nullable": true,
+            "description": "A linked profile id, or null to remove the assignment"
+          },
+          "guardian": {
+            "type": "string",
+            "nullable": true,
+            "description": "A linked profile id, or null to remove the assignment"
+          },
+          "public_lore": {
+            "type": "string",
+            "nullable": true,
+            "description": "A linked profile id, or null to remove the assignment"
+          }
+        }
+      },
+      "UpdateAiLimitsDto": {
+        "type": "object",
+        "properties": {
+          "requestsPerMinutePerUser": {
+            "type": "number",
+            "minimum": 1
+          },
+          "tokensPerDayPerUser": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxPendingPerUser": {
+            "type": "number",
+            "minimum": 1
+          },
+          "monthlyBudgetUsd": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "AiTaskAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "chronicler",
+              "personality_meta",
+              "personality_ingame",
+              "guardian",
+              "public_lore"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unassigned",
+              "disabled",
+              "budget_exhausted",
+              "available",
+              "starting",
+              "auth_error",
+              "unreachable"
+            ]
+          },
+          "profileId": {
+            "type": "string",
+            "nullable": true
+          },
+          "profileName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "task",
+          "state",
+          "profileId",
+          "profileName"
+        ]
+      },
+      "AiAvailabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiTaskAvailabilityDto"
+            }
+          }
+        },
+        "required": [
+          "tasks"
+        ]
+      },
+      "AiTrialDto": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "chronicler",
+              "personality_meta",
+              "personality_ingame",
+              "guardian",
+              "public_lore"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "task",
+          "prompt"
+        ]
+      },
+      "AiUsageTokensDto": {
+        "type": "object",
+        "properties": {
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "cacheReadTokens": {
+            "type": "number"
+          },
+          "cacheWriteTokens": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens"
+        ]
+      },
+      "AiTrialResponseDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "profileName": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AiUsageTokensDto"
+          },
+          "costUsd": {
+            "type": "number"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "usageEstimated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "profileName",
+          "model",
+          "usage",
+          "costUsd",
+          "latencyMs",
+          "usageEstimated"
+        ]
+      },
+      "AiUsageTotalsDto": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "number"
+          },
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "cacheReadTokens": {
+            "type": "number"
+          },
+          "cacheWriteTokens": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "An estimate: the provider bill is authoritative"
+          },
+          "avgLatencyMs": {
+            "type": "number",
+            "description": "Over successful calls only"
+          },
+          "failed": {
+            "type": "number",
+            "description": "Failed or refused attempts"
+          }
+        },
+        "required": [
+          "requests",
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens",
+          "costUsd",
+          "avgLatencyMs",
+          "failed"
+        ]
+      },
+      "AiUsageRowDto": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "number"
+          },
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "cacheReadTokens": {
+            "type": "number"
+          },
+          "cacheWriteTokens": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "An estimate: the provider bill is authoritative"
+          },
+          "avgLatencyMs": {
+            "type": "number",
+            "description": "Over successful calls only"
+          },
+          "failed": {
+            "type": "number",
+            "description": "Failed or refused attempts"
+          },
+          "key": {
+            "type": "string",
+            "description": "Day, profile id, task or user id"
+          },
+          "profileName": {
+            "type": "string",
+            "description": "With groupBy=profile"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true,
+            "description": "With groupBy=user"
+          }
+        },
+        "required": [
+          "requests",
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens",
+          "costUsd",
+          "avgLatencyMs",
+          "failed",
+          "key"
+        ]
+      },
+      "AiUsageBudgetDto": {
+        "type": "object",
+        "properties": {
+          "monthSpendUsd": {
+            "type": "number"
+          },
+          "monthlyBudgetUsd": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "monthSpendUsd",
+          "monthlyBudgetUsd"
+        ]
+      },
+      "AiUsageReportDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "day",
+              "profile",
+              "task",
+              "user"
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AiUsageTotalsDto"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageRowDto"
+            }
+          },
+          "budget": {
+            "$ref": "#/components/schemas/AiUsageBudgetDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "groupBy",
+          "totals",
+          "rows",
+          "budget"
+        ]
       }
     }
   }

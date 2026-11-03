@@ -9,6 +9,9 @@ export default () => ({
     adminUsername: process.env.BOOTSTRAP_ADMIN_USERNAME,
     adminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD,
   },
+  ai: {
+    secretsKey: process.env.AI_SECRETS_KEY,
+  },
   terminals: {
     countAdminViews: process.env.TERMINAL_COUNT_ADMIN_VIEWS === 'true',
   },

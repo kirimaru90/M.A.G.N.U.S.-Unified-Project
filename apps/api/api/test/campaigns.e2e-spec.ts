@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import {
   createTestApp,
@@ -19,12 +19,27 @@ import {
   Campaign,
   CampaignSchema,
 } from '../src/campaigns/schemas/campaign.schema';
+import {
+  AiCampaignConfig,
+  AiCampaignConfigSchema,
+} from '../src/ai/schemas/ai-campaign-config.schema';
+import {
+  AiProfile,
+  AiProfileSchema,
+} from '../src/ai/schemas/ai-profile.schema';
+import {
+  AiUsageEvent,
+  AiUsageEventSchema,
+} from '../src/ai/schemas/ai-usage-event.schema';
 import configuration from '../src/config/configuration';
 
 describe('CampaignsModule (e2e)', () => {
   let app: NestFastifyApplication;
   let userModel: Model<User>;
   let campaignModel: Model<Campaign>;
+  let aiConfigModel: Model<AiCampaignConfig>;
+  let aiProfileModel: Model<AiProfile>;
+  let aiEventModel: Model<AiUsageEvent>;
   let adminToken: string;
   let playerToken: string;
   let playerId: string;
@@ -38,6 +53,9 @@ describe('CampaignsModule (e2e)', () => {
         MongooseModule.forFeature([
           { name: User.name, schema: UserSchema },
           { name: Campaign.name, schema: CampaignSchema },
+          { name: AiCampaignConfig.name, schema: AiCampaignConfigSchema },
+          { name: AiProfile.name, schema: AiProfileSchema },
+          { name: AiUsageEvent.name, schema: AiUsageEventSchema },
         ]),
         AuthModule,
         UsersModule,
@@ -49,6 +67,9 @@ describe('CampaignsModule (e2e)', () => {
     app = await createTestApp(module);
     userModel = module.get(getModelToken(User.name));
     campaignModel = module.get(getModelToken(Campaign.name));
+    aiConfigModel = module.get(getModelToken(AiCampaignConfig.name));
+    aiProfileModel = module.get(getModelToken(AiProfile.name));
+    aiEventModel = module.get(getModelToken(AiUsageEvent.name));
 
     const hash = await bcrypt.hash('pass', 12);
     const admin = await userModel.create({
@@ -169,6 +190,47 @@ describe('CampaignsModule (e2e)', () => {
     });
     const gone = await campaignModel.findById(id).lean();
     expect(gone).toBeNull();
+  });
+
+  it('DELETE /campaigns/:id removes the AI config and keeps usage events and profiles', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/campaigns',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      payload: { name: 'WithAi' },
+    });
+    const { id } = JSON.parse(created.body) as { id: string };
+    const campaignId = new Types.ObjectId(id);
+    await aiConfigModel.create({ campaignId, linkedProfileIds: ['p'] });
+    await aiProfileModel.create({
+      id: 'p',
+      name: 'Resta',
+      type: 'openai-compat',
+      baseUrl: 'http://localhost:8080/v1',
+      model: 'm',
+      contextTokens: 100,
+      maxOutputTokens: 10,
+    });
+    await aiEventModel.create({
+      campaignId,
+      profileId: 'p',
+      profileName: 'Resta',
+      model: 'm',
+      task: 'assistant',
+      userId: new Types.ObjectId(playerId),
+      outcome: 'success',
+    });
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/campaigns/${id}`,
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+
+    expect(res.statusCode).toBe(204);
+    expect(await aiConfigModel.findOne({ campaignId }).lean()).toBeNull();
+    expect(await aiEventModel.countDocuments({ campaignId })).toBe(1);
+    expect(await aiProfileModel.countDocuments({ id: 'p' })).toBe(1);
   });
 
   // Task 5.1: activate is a 200 (not the NestJS POST-default 201).

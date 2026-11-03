@@ -91,6 +91,27 @@ contributors, © CARTO" must stay visible on the map. That is why the Pip-Boy's
 `ATTRIBUTION_COLLAPSE_MS` (in `apps/pip-boy/src/tabs/basemap.js`) defaults to `null`
 (permanent); `5000` restores the old five-second fade, which CARTO's terms do not allow.
 
+### `AI_SECRETS_KEY`
+
+Encrypts LLM API keys at rest (AES-256-GCM). Generate 32 random bytes and set them in the
+root `.env`, then recreate the API container:
+
+```bash
+openssl rand -base64 32        # AI_SECRETS_KEY=<the output>
+docker compose up -d api
+```
+
+- **Without it**, or with a malformed value, the API still starts and everything else works.
+  Saving a profile with an API key answers 503 and stores nothing, and a profile already
+  holding a key reports `Errore di autenticazione`. Profiles with no key are unaffected.
+- **If you lose or change it**, the saved keys become unreadable, and those profiles report
+  `Errore di autenticazione`. No game data is affected. Re-enter each key with `Sostituisci`
+  in **IA → Profili**, using the provider's console for a paid key.
+- Keep it out of the repo, like `JWT_SECRET`.
+
+To use a model on a machine at home, see
+[`ai-local-gpu-runbook.md`](./ai-local-gpu-runbook.md).
+
 Then verify each hostname serves its app and `/api/*` reaches the API with no CORS error.
 The [`smoke.sh`](./smoke.sh) script automates that check:
 
