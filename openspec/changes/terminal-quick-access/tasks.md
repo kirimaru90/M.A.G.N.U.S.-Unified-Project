@@ -61,10 +61,17 @@
 - [ ] 8.2 Scan a CMS-printed `?c&h` QR with the phone's own camera app; record whether it opens the installed terminal and whether the hidden terminal plays (with the terminal's own session)
 - [ ] 8.3 Record device, Android version, Chrome version and outcomes under "Open Questions" in `design.md`; if the result is a Custom Tab, note any follow-up
 
-## 9. Wrap-up
+## 9. Emulator — shell cache, update check and Options access (from the Android test)
 
-- [x] 9.1 `apps/api/api`: `npm test`, `npm run test:e2e`, `npm run test:cov`. All green, changed files ≥ 80% line coverage
-- [x] 9.2 `apps/terminal`: `npx playwright test`. All green
-- [x] 9.3 `apps/pip-boy`: `npx playwright test`. All green
-- [x] 9.4 `apps/cms`: `npm test`. All green, ≥ 70% line coverage
-- [x] 9.5 Update `URLS.md` with the deep-link format and `README.md` with a short note on the Pip-Boy terminal access and the CMS QR codes
+- [x] 9.1 `sw.js`: list every `src/**` module (plus `icons/favicon-32.png`) in `REQUIRED_SHELL_URLS`, so no module is served from the never-purged content cache; handle the `SKIP_WAITING` message
+- [x] 9.2 `src/screens/options.js`: a `SOFTWARE` row with `[ CERCA AGGIORNAMENTI ]` (ported from the Pip-Boy settings update check). No automatic reload on `controllerchange`, since it would lose the stripped deep link and handoff
+- [x] 9.3 `campaign-select.js` and `terminal-list.js`: an `[ Opzioni ]` button in a `.boot-status-actions` row, before the auth action; the terminal list scopes Options to the current campaign
+- [x] 9.4 Tests: new `tests/options-access.spec.ts` (footer buttons in order and opening Options on both screens, update check with no registration reloads, already up to date, every `src/` file listed in the shell). Run `npx playwright test`
+
+## 10. Wrap-up
+
+- [x] 10.1 `apps/api/api`: `npm test`, `npm run test:e2e`, `npm run test:cov`. All green, changed files ≥ 80% line coverage
+- [x] 10.2 `apps/terminal`: `npx playwright test`. All green
+- [x] 10.3 `apps/pip-boy`: `npx playwright test`. All green
+- [x] 10.4 `apps/cms`: `npm test`. All green, ≥ 70% line coverage
+- [x] 10.5 Update `URLS.md` with the deep-link format and `README.md` with a short note on the Pip-Boy terminal access and the CMS QR codes

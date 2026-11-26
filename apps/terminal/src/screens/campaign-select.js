@@ -2,6 +2,7 @@ import { apiGet } from '../api/client.js';
 import { makeNavHandler } from '../engine/keynav.js';
 import { initSound, clickSound, hoverSound } from '../engine/sounds.js';
 import { isAuthenticated, getUser } from '../api/session.js';
+import { open as openOptions } from './options.js';
 
 // API field names follow the server contract in reference/Swagger API.html.
 // Campaign public-visibility is read via _isPublic() — the single place that
@@ -150,8 +151,24 @@ function _appendStatusFooter(rootEl, focusables, opts) {
     who.textContent = _sessionLabel();
     footer.appendChild(who);
 
-    _appendAuthButton(footer, rootEl, focusables, opts);
+    const actions = document.createElement('div');
+    actions.className = 'boot-status-actions';
+    _appendOptionsButton(actions, focusables);
+    _appendAuthButton(actions, rootEl, focusables, opts);
+    footer.appendChild(actions);
     rootEl.appendChild(footer);
+}
+
+// Touch access to the Options panel (otherwise only the `o` key opens it).
+// No campaign is selected on this screen.
+function _appendOptionsButton(container, focusables) {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn is-options';
+    btn.textContent = '[ Opzioni ]';
+    btn.addEventListener('mouseenter', hoverSound);
+    btn.onclick = () => { clickSound(); openOptions(null); };
+    container.appendChild(btn);
+    focusables.push(btn);
 }
 
 function _sessionLabel() {

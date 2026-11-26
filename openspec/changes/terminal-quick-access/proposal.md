@@ -25,6 +25,9 @@ At the table, reaching a RobCo terminal is slow. A player has to leave the Pip-B
 - `api-terminals`: adds the `resolve` endpoint and the `meta.shareable` flag (validation, and the `shareable` field on the summary).
 - `api-auth`: adds the single-use login handoff (mint and redeem).
 - `emulator-session-landing`: the last-campaign landing on boot is skipped when the boot URL carries a deep link.
+- `emulator-pwa-installability`: every `src/` module is in the versioned shell cache (a stale module from the content cache could break the first boot after a deploy), and the worker honours a `SKIP_WAITING` message.
+- `emulator-terminal-configuration`: Options opens from an `[ Opzioni ]` footer button as well as the `o` key, and gains a `[ CERCA AGGIORNAMENTI ]` update check.
+- `emulator-real-user-auth`: the status footer action row holds `[ Opzioni ]` beside the auth action.
 - `pipboy-terminal-chrome`: the bottom bezel gains a third knob (`⌨`); the glyph vocabulary gains `⌨ ◈ ◎`; the lit-state rules cover three knobs.
 - `cms-terminal-content-schema`: `meta.shareable` becomes an optional boolean that defaults to `true`.
 - `cms-terminal-metadata-state-users-editor`: the metadata section gains a **Condivisibile** checkbox.
@@ -32,7 +35,7 @@ At the table, reaching a RobCo terminal is slow. A player has to leave the Pip-B
 ## Impact
 
 - **apps/api**: `auth` module (new handoff collection with a TTL index, two routes), `terminals` module (resolve route and service method, `MetaDto.shareable`, `shareable` on the summary).
-- **apps/terminal**: `src/main.js` boot sequence, `src/api/session.js` (adopt a redeemed token), `sw.js` (navigation lookup ignores the query string). No `index.html` change is required.
+- **apps/terminal**: `src/main.js` boot sequence, `src/api/session.js` (adopt a redeemed token), `sw.js` (navigation lookup ignores the query string, every module in the shell list, `SKIP_WAITING`), `src/screens/options.js` (update check), the campaign-select and terminal-list footers (`[ Opzioni ]`). No `index.html` change is required.
 - **apps/pip-boy**: `index.html` (third knob), new `src/engine/terminal-access` modules, vendored `src/vendor/jsqr/` and a QR encoder, `sw.js` shell list, a terminal-origin setting in `src/api/config.js`.
 - **apps/cms**: terminals list and detail actions, a new QR dialog, the metadata section, the domain schema, and the new npm dependency `qrcode`.
 - **Content-creator workflow**: authors gain one optional JSON field, `"meta": { "title": "Registro del Sovrintendente", "hiddenId": "vault-101", "shareable": false }`. Existing olonastri keep working unchanged (absent means shareable). A hidden archive's QR effectively hands out its `hiddenId`, so authors use `shareable: false` for archives that must stay a personal discovery.

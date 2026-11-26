@@ -3,6 +3,7 @@ import { makeNavHandler } from '../engine/keynav.js';
 import { apiGet } from '../api/client.js';
 import { isAuthenticated, getUser } from '../api/session.js';
 import { abortCurrentTyping } from '../engine/typewriter.js';
+import { open as openOptions } from './options.js';
 
 // API field names follow the server contract in reference/Swagger API.html
 export async function mountTerminalList(rootEl, opts) {
@@ -247,8 +248,23 @@ function _appendStatusFooter(rootEl, opts, campaignName) {
     who.textContent = _sessionLabel(campaignName);
     footer.appendChild(who);
 
-    _appendAuthButton(footer, rootEl, opts);
+    const actions = document.createElement('div');
+    actions.className = 'boot-status-actions';
+    _appendOptionsButton(actions, opts);
+    _appendAuthButton(actions, rootEl, opts);
+    footer.appendChild(actions);
     rootEl.appendChild(footer);
+}
+
+// Touch access to the Options panel (otherwise only the `o` key opens it),
+// scoped to the current campaign so APPLY TO CAMPAIGN is available to admins.
+function _appendOptionsButton(container, opts) {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn is-options';
+    btn.textContent = '[ Opzioni ]';
+    btn.addEventListener('mouseenter', hoverSound);
+    btn.onclick = () => { clickSound(); openOptions(opts.campaignId); };
+    container.appendChild(btn);
 }
 
 function _sessionLabel(campaignName) {

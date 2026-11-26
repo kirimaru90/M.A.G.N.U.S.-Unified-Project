@@ -100,6 +100,67 @@ function makeSegmented(options, active, onChange) {
     return wrap;
 }
 
+// ─── Update check ─────────────────────────────────────────────────────────────
+
+// Check for a newer deploy and, if one is found, reload onto it (mirrors the
+// Pip-Boy settings button). The shell is served cache-first, so an installed
+// terminal keeps running the cached build until a new service worker installs
+// and takes control; `controllerchange` marks the moment a reload serves the
+// new code.
+async function checkForUpdate(btn) {
+    const original = btn.textContent;
+    if (!('serviceWorker' in navigator)) {
+        btn.textContent = '[ NON DISPONIBILE ]';
+        return;
+    }
+    btn.disabled = true;
+    btn.textContent = '[ RICERCA… ]';
+
+    const restore = () => {
+        btn.textContent = original;
+        btn.disabled = false;
+    };
+
+    try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) {
+            // No worker registered yet: a plain reload fetches the latest shell.
+            self.location.reload();
+            return;
+        }
+
+        let reloaded = false;
+        let stallTimer = null;
+        const reloadOnce = () => {
+            if (reloaded) return;
+            reloaded = true;
+            if (stallTimer) clearTimeout(stallTimer);
+            self.location.reload();
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
+
+        await reg.update();
+        const incoming = reg.installing || reg.waiting;
+        if (!incoming) {
+            navigator.serviceWorker.removeEventListener('controllerchange', reloadOnce);
+            btn.textContent = '[ GIÀ AGGIORNATO ]';
+            setTimeout(restore, 2500);
+            return;
+        }
+        btn.textContent = '[ AGGIORNAMENTO… ]';
+        if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        // Safety net: a stalled install must not leave the button stuck.
+        stallTimer = setTimeout(() => {
+            if (reloaded) return;
+            navigator.serviceWorker.removeEventListener('controllerchange', reloadOnce);
+            restore();
+        }, 15000);
+    } catch (_) {
+        btn.textContent = '[ ERRORE ]';
+        setTimeout(restore, 2500);
+    }
+}
+
 // ─── Mount / open ─────────────────────────────────────────────────────────────
 
 // getCampaignId is a lazy getter function so the Options panel always reads
@@ -204,6 +265,14 @@ export function open(campaignId) {
         if (_openTuner) _openTuner(campaignId);
     });
     panel.appendChild(makeRow('CRT EFFECTS', tuneBtn));
+
+    // ── Software update
+    const updateBtn = document.createElement('button');
+    updateBtn.className = 'opts-tune-btn';
+    updateBtn.id = 'opt-update';
+    updateBtn.textContent = '[ CERCA AGGIORNAMENTI ]';
+    updateBtn.addEventListener('click', () => { void checkForUpdate(updateBtn); });
+    panel.appendChild(makeRow('SOFTWARE', updateBtn));
 
     panel.appendChild(Object.assign(document.createElement('hr'), { className: 'opts-divider' }));
 

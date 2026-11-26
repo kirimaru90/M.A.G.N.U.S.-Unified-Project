@@ -18,6 +18,7 @@ const REQUIRED_SHELL_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './icons/favicon-32.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-192-maskable.png',
@@ -29,19 +30,36 @@ const REQUIRED_SHELL_URLS = [
   './suoni/typing.mp3',
   './suoni/hover.mp3',
   './suoni/init.mp3',
+  // Every app module belongs here. A module left out is served from the
+  // never-purged content cache instead, so the first launch after a deploy
+  // could pair a new main.js with a stale import and fail to boot.
   './src/main.js',
-  './src/api/config.js',
+  './src/config.js',
   './src/api/client.js',
-  './src/engine/typewriter.js',
-  './src/engine/sounds.js',
-  './src/engine/keynav.js',
+  './src/api/config.js',
+  './src/api/configuration.js',
+  './src/api/session.js',
   './src/engine/back-history.js',
+  './src/engine/components/input.js',
+  './src/engine/crt-controls.js',
+  './src/engine/crt-wave.js',
   './src/engine/hidden-tape.js',
+  './src/engine/keynav.js',
   './src/engine/login-fictional.js',
+  './src/engine/node-resolver.js',
+  './src/engine/sounds.js',
+  './src/engine/typewriter.js',
   './src/screens/campaign-select.js',
+  './src/screens/character-select.js',
+  './src/screens/login-fictional.js',
+  './src/screens/login-real.js',
+  './src/screens/options.js',
   './src/screens/terminal-list.js',
   './src/screens/terminal.js',
-  './src/screens/login-fictional.js',
+  './src/screens/wave-tuner.js',
+  './src/state/conditions.js',
+  './src/state/config.js',
+  './src/state/store.js',
   './src/styles/terminal.css',
 ];
 
@@ -138,6 +156,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  // The options "CERCA AGGIORNAMENTI" button posts this so a freshly-installed
+  // worker takes control at once (install already calls skipWaiting; this
+  // covers the case it is ever removed).
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
   if (event.data && event.data.type === 'FLUSH_CONTENT_CACHES') {
     event.waitUntil(
       caches.keys().then((keys) =>
