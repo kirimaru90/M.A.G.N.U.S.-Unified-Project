@@ -1,7 +1,7 @@
 {
-  "bandpass_low_hz": 400,
+  "bandpass_low_hz": 300,
   "bandpass_high_hz": 2600,
-  "hiss_level": 0.05,
+  "hiss_level": 0.03,
   "crackle_density": 2,
   "crackle_intensity": 0.2,
   "compression_amount": 0.14,
