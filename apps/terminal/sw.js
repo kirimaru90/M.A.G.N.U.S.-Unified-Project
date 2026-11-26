@@ -86,6 +86,13 @@ function classify(request) {
     return 'auth';
   }
 
+  // Deep links (`/?c=…&t=…`) are navigations to the app path with a query:
+  // serve them from the cached shell, ignoring the search string.
+  if (request.mode === 'navigate' && url.origin === self.location.origin && url.search) {
+    const bare = new URL(url.pathname, url.origin).href;
+    if (SHELL_URL_SET.has(bare)) return 'shell-nav';
+  }
+
   if (
     (url.origin === self.location.origin && SHELL_URL_SET.has(request.url)) ||
     request.url === MARKED_CDN
@@ -160,6 +167,21 @@ async function cacheFirstWithOfflineFallback(request) {
   }
 }
 
+// Navigation to the app path with a deep-link query: cached shell first
+// (matched with ignoreSearch), network as a fallback, offline page last.
+async function shellForNavigation(request) {
+  const cache = await caches.open(CACHE_VERSION);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  try {
+    return await fetch(request);
+  } catch (_) {
+    return new Response(OFFLINE_HTML, {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  }
+}
+
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CONTENT_CACHE);
   const cached = await cache.match(request);
@@ -193,6 +215,11 @@ self.addEventListener('fetch', (event) => {
 
   if (cls === 'shell') {
     event.respondWith(cacheFirstWithOfflineFallback(event.request));
+    return;
+  }
+
+  if (cls === 'shell-nav') {
+    event.respondWith(shellForNavigation(event.request));
     return;
   }
 

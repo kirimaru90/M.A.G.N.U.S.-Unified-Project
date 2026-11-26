@@ -57,3 +57,26 @@ test('selecting a campaign navigates away from the chooser', async ({ page }) =>
   await expect(page.locator('#campaign-select-screen')).toBeHidden();
   await expect(page.locator('#boot-screen')).toBeVisible();
 });
+
+// Deep links (`/?c=…&t=…`) must boot from the precached shell when offline: the
+// service worker matches navigations to the app path with ignoreSearch. Uses its
+// own context so the real service worker can install (the shared beforeEach
+// aborts sw.js only at page level, which does not reach worker script fetches).
+test('offline deep-link navigation is served from the cached shell', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await context.route(/fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net/, (route) => route.abort());
+  await page.goto('/index.html');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    }
+  });
+
+  await context.setOffline(true);
+  await page.goto('/?c=camp-1&t=term-1');
+  await expect(page.locator('#campaign-select-screen')).toBeAttached();
+  await expect(page.locator('body')).not.toContainText('ARCHIVIO NON DISPONIBILE OFFLINE');
+  await context.close();
+});

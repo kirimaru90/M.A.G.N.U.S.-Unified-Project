@@ -104,3 +104,26 @@ export async function rehydrate() {
         return null;
     }
 }
+
+// Adopt a token obtained outside the login form (the Pip-Boy login handoff).
+// Same storage rule as a login with/without "Ricordami"; replaces whatever
+// token was stored, even another user's, since the tap states what the user wants.
+export function adoptToken(token, remember = false) {
+    if (!token) return;
+    _setToken(token, remember);
+    _currentUser = null;
+}
+
+// Exchange a single-use handoff code for a session. Returns
+// { accessToken, remember, ... } on success, null on any failure, so a failed
+// redeem never blocks the boot.
+export async function redeemHandoff(code) {
+    if (!code) return null;
+    try {
+        const res = await apiPost('/auth/handoff/redeem', { code });
+        if (!res || !res.accessToken) return null;
+        return res;
+    } catch (_) {
+        return null;
+    }
+}

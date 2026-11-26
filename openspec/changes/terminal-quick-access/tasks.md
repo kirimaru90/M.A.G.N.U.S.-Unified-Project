@@ -21,12 +21,12 @@
 
 ## 4. Emulator — handoff and deep-link boot
 
-- [ ] 4.1 `src/api/session.js`: export `adoptToken(token, remember)` (wraps `_setToken`) and `redeemHandoff(code)` (`POST /auth/handoff/redeem`, returns `null` on failure)
-- [ ] 4.2 `src/main.js`: before `rehydrate()`, parse `#handoff=`, `history.replaceState` to drop the fragment, then redeem and adopt
-- [ ] 4.3 `src/main.js`: parse `c`/`t`/`personal`/`h`; when `c` is present, skip `tryLandOnLastCampaign`; resolve the campaign through `GET /campaigns`, then `onCampaignSelected` and the target handler (priority `t` > `personal` > `h`); `replaceState('./')`; fall back to campaign select
-- [ ] 4.4 `src/screens/terminal-list.js`: accept an optional `{ prefillHidden, showNotFound }` so the `h` failure path renders a pre-filled input with `ARCHIVIO NON TROVATO`
-- [ ] 4.5 `sw.js`: for `request.mode === 'navigate'` on the app path, match the shell with `{ ignoreSearch: true }`; bump the cache version through the existing stamping
-- [ ] 4.6 Tests: new `apps/terminal/tests/deep-link.spec.ts` (mocked API) covering `?c`, `?c&t`, `?c&personal`, `?c&h` found and not found, priority, unknown campaign, the URL stripped after routing, a deep link beating `lastCampaignId`, a handoff stored in session vs local storage, a handoff replacing another user, a failed redeem still booting, disconnect returning to the list; extend `tests/boot.spec.ts` with the offline `/?c=…` shell check. Run `npx playwright test tests/deep-link.spec.ts tests/boot.spec.ts`. Manual check: open `index.html?c=<id>&t=<id>` against a local stack
+- [x] 4.1 `src/api/session.js`: export `adoptToken(token, remember)` (wraps `_setToken`) and `redeemHandoff(code)` (`POST /auth/handoff/redeem`, returns `null` on failure)
+- [x] 4.2 `src/main.js`: before `rehydrate()`, parse `#handoff=`, `history.replaceState` to drop the fragment, then redeem and adopt
+- [x] 4.3 `src/main.js`: parse `c`/`t`/`personal`/`h`; when `c` is present, skip `tryLandOnLastCampaign`; resolve the campaign through `GET /campaigns`, then `onCampaignSelected` and the target handler (priority `t` > `personal` > `h`); `replaceState('./')`; fall back to campaign select
+- [x] 4.4 `src/screens/terminal-list.js`: accept an optional `{ prefillHidden, showNotFound }` so the `h` failure path renders a pre-filled input with `ARCHIVIO NON TROVATO`
+- [x] 4.5 `sw.js`: for `request.mode === 'navigate'` on the app path, match the shell with `{ ignoreSearch: true }`; bump the cache version through the existing stamping
+- [x] 4.6 Tests: new `apps/terminal/tests/deep-link.spec.ts` (mocked API) covering `?c`, `?c&t`, `?c&personal`, `?c&h` found and not found, priority, unknown campaign, the URL stripped after routing, a deep link beating `lastCampaignId`, a handoff stored in session vs local storage, a handoff replacing another user, a failed redeem still booting, disconnect returning to the list; extend `tests/boot.spec.ts` with the offline `/?c=…` shell check. Run `npx playwright test tests/deep-link.spec.ts tests/boot.spec.ts`. Manual check: open `index.html?c=<id>&t=<id>` against a local stack (still to do by hand: no local stack in the cloud session)
 
 ## 5. Pip-Boy — bezel knob and chrome
 

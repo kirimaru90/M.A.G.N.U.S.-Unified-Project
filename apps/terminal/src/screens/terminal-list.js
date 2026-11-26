@@ -10,6 +10,8 @@ export async function mountTerminalList(rootEl, opts) {
         campaignId, campaignName, campaignIsPublic,
         onTerminalSelected, onTerminalDataLoaded, onPersonalTerminal, onBack,
         onLogin, onLogout, setKeyHandler,
+        // Deep-link `h` failure: pre-fill the secret input and show the error.
+        prefillHidden, showNotFound,
     } = opts;
     abortCurrentTyping();
     initSound();
@@ -63,6 +65,7 @@ export async function mountTerminalList(rootEl, opts) {
     hiddenInputEl.id = 'hidden-input';
     hiddenInputEl.placeholder = 'INSERISCI NOME ARCHIVIO';
     hiddenInputEl.autocomplete = 'off';
+    if (prefillHidden) hiddenInputEl.value = prefillHidden;
     rootEl.appendChild(hiddenInputEl);
 
     // Dropdown only exists when the server provided visited hidden ids.
@@ -177,7 +180,7 @@ export async function mountTerminalList(rootEl, opts) {
 
     const hiddenErrorEl = document.createElement('p');
     hiddenErrorEl.id = 'hidden-error';
-    hiddenErrorEl.style.display = 'none';
+    hiddenErrorEl.style.display = showNotFound ? 'block' : 'none';
     hiddenErrorEl.style.color = 'red';
     hiddenErrorEl.textContent = 'ARCHIVIO NON TROVATO';
     rootEl.appendChild(hiddenErrorEl);
@@ -279,13 +282,13 @@ function _appendAuthButton(container, rootEl, opts) {
             if (onLogout) await onLogout();
             // After logout, a private campaign may no longer be authorized, so
             // exit to campaign selection; a public one re-renders in place.
-            if (campaignIsPublic) mountTerminalList(rootEl, opts);
+            if (campaignIsPublic) mountTerminalList(rootEl, { ...opts, showNotFound: false });
             else onBack();
         } else {
             if (onLogin) await onLogin();
             // Re-render in the now-current auth mode whether the user logged
             // in or cancelled (restores the key handler either way).
-            mountTerminalList(rootEl, opts);
+            mountTerminalList(rootEl, { ...opts, showNotFound: false });
         }
     };
 

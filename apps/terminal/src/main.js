@@ -3,7 +3,7 @@ import { dataTerminalSound } from './engine/sounds.js';
 import { makeNavHandler } from './engine/keynav.js';
 import { getLoggedInUser, getRememberedPassword } from './engine/login-fictional.js';
 import { apiGet } from './api/client.js';
-import { rehydrate, logout as sessionLogout, getUser } from './api/session.js';
+import { rehydrate, logout as sessionLogout, getUser, adoptToken, redeemHandoff } from './api/session.js';
 import { mountCampaignSelect } from './screens/campaign-select.js';
 import { mountTerminalList } from './screens/terminal-list.js';
 import { mountCharacterSelect } from './screens/character-select.js';
@@ -18,6 +18,28 @@ import { setCrtWaveHandle, applyConfig, resetToDefaults, getConfig } from './sta
 import { getUserConfig, getCampaignConfig } from './api/configuration.js';
 import { mountOptions } from './screens/options.js';
 import { openWaveTuner } from './screens/wave-tuner.js';
+
+// Boot URL: an optional `#handoff=<code>` (single-use login from the Pip-Boy)
+// and deep-link query parameters `c` (campaign) plus at most one target
+// `t` (terminal) > `personal` (character) > `h` (hidden id).
+function readHandoffCode() {
+    const hash = location.hash.replace(/^#/, '');
+    if (!hash) return null;
+    return new URLSearchParams(hash).get('handoff') || null;
+}
+
+function readDeepLink() {
+    const q = new URLSearchParams(location.search);
+    const c = q.get('c');
+    if (!c) return null;
+    const t = q.get('t');
+    const personal = q.get('personal');
+    const h = q.get('h');
+    if (t) return { c, target: 't', value: t };
+    if (personal) return { c, target: 'personal', value: personal };
+    if (h) return { c, target: 'h', value: h };
+    return { c, target: null, value: null };
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     // Task 3.4: No token and no campaign on cold boot → apply defaults immediately.
@@ -137,7 +159,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function showTerminalList() {
+    // `listOpts` (deep-link `h` failure only): { prefillHidden, showNotFound }.
+    function showTerminalList(listOpts = {}) {
+        if (listOpts && listOpts.type) listOpts = {}; // ignore DOM events passed as handlers
         store.clear();
         campaignSelectEl.style.display = 'none';
         loginEl.style.display = 'none';
@@ -154,6 +178,8 @@ document.addEventListener('DOMContentLoaded', () => {
             onLogin: makeOnLogin(bootEl),
             onLogout,
             setKeyHandler,
+            prefillHidden: listOpts.prefillHidden,
+            showNotFound: listOpts.showNotFound,
         });
     }
 
@@ -196,13 +222,43 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Task 3.2: On campaign load → fetch campaign config and apply.
-    async function onCampaignSelected(campaign) {
+    // `skipList`: a deep link is about to open a target, so do not mount the list.
+    async function onCampaignSelected(campaign, { skipList = false } = {}) {
         currentCampaign = campaign;
         try {
             const cfg = await getCampaignConfig(campaign.id);
             if (cfg) applyConfig(cfg);
         } catch (_) {}
-        showTerminalList();
+        if (!skipList) showTerminalList();
+    }
+
+    // Deep-link routing. Returns true when the campaign resolved (the target,
+    // if any, has been dispatched); false means fall back to campaign select.
+    async function routeDeepLink(link) {
+        let campaign = null;
+        try {
+            const campaigns = await apiGet('/campaigns');
+            campaign = Array.isArray(campaigns) ? campaigns.find(c => c.id === link.c) : null;
+        } catch (_) {}
+        if (!campaign) return false;
+
+        await onCampaignSelected(campaign, { skipList: !!link.target });
+        if (link.target === 't') {
+            handleTerminalSelected(link.value);
+        } else if (link.target === 'personal') {
+            handleCharacterSelected({ id: link.value });
+        } else if (link.target === 'h') {
+            try {
+                const rawData = await apiGet(
+                    '/campaigns/' + encodeURIComponent(campaign.id) +
+                    '/terminals/by-hidden-id/' + encodeURIComponent(link.value)
+                );
+                playTerminalData(rawData);
+            } catch (_) {
+                showTerminalList({ prefillHidden: link.value, showNotFound: true });
+            }
+        }
+        return true;
     }
 
     async function handleTerminalSelected(terminalId) {
@@ -284,8 +340,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Boot: rehydrate session, then load user config if authenticated.
+    // Boot: consume a login handoff, rehydrate the session, load user config,
+    // then route a deep link (which beats the last-campaign landing).
     (async () => {
+        const handoffCode = readHandoffCode();
+        if (handoffCode) {
+            // Strip the fragment first, so the code never lingers in the address bar.
+            history.replaceState(history.state, '', location.pathname + location.search);
+            const redeemed = await redeemHandoff(handoffCode);
+            if (redeemed) adoptToken(redeemed.accessToken, redeemed.remember === true);
+        }
+        const deepLink = readDeepLink();
+        if (deepLink) history.replaceState(null, '', './');
         try {
             const user = await rehydrate();
             // Task 3.1: rehydrated with a valid token → load user config.
@@ -294,8 +360,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     const cfg = await getUserConfig();
                     if (cfg) applyConfig(cfg);
                 } catch (_) {}
-                // Task 3.4: no user → DEFAULT_CONFIG already applied above.
-                if (await tryLandOnLastCampaign(user)) return;
+            }
+            // Task 3.4: no user → DEFAULT_CONFIG already applied above.
+            if (deepLink) {
+                if (await routeDeepLink(deepLink)) return;
+            } else if (user && await tryLandOnLastCampaign(user)) {
+                return;
             }
         } catch (_) {}
         showCampaignSelect();
