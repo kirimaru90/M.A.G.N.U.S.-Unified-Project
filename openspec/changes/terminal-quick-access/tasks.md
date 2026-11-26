@@ -63,8 +63,8 @@
 
 ## 9. Wrap-up
 
-- [ ] 9.1 `apps/api/api`: `npm test`, `npm run test:e2e`, `npm run test:cov`. All green, changed files ≥ 80% line coverage
-- [ ] 9.2 `apps/terminal`: `npx playwright test`. All green
-- [ ] 9.3 `apps/pip-boy`: `npx playwright test`. All green
-- [ ] 9.4 `apps/cms`: `npm test`. All green, ≥ 70% line coverage
-- [ ] 9.5 Update `URLS.md` with the deep-link format and `README.md` with a short note on the Pip-Boy terminal access and the CMS QR codes
+- [x] 9.1 `apps/api/api`: `npm test`, `npm run test:e2e`, `npm run test:cov`. All green, changed files ≥ 80% line coverage
+- [x] 9.2 `apps/terminal`: `npx playwright test`. All green
+- [x] 9.3 `apps/pip-boy`: `npx playwright test`. All green
+- [x] 9.4 `apps/cms`: `npm test`. All green, ≥ 70% line coverage
+- [x] 9.5 Update `URLS.md` with the deep-link format and `README.md` with a short note on the Pip-Boy terminal access and the CMS QR codes

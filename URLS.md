@@ -49,6 +49,29 @@ bare volume mount. For local iteration, either:
   over their images (the git-ignored override never reaches the server, so production stays
   stamped).
 
+## Terminal deep links
+
+The emulator opens a campaign or a terminal straight from a URL on its root, which is what
+the CMS and Pip-Boy QR codes encode:
+
+| URL | Opens |
+|-----|-------|
+| `https://terminal.<BASE_HOST>/?c=<campaignId>` | that campaign's terminal list |
+| `…/?c=<campaignId>&t=<terminalId>` | the terminal (public, or a hidden one the user has unlocked) |
+| `…/?c=<campaignId>&personal=<characterId>` | the character's personal sheet (owner or admin) |
+| `…/?c=<campaignId>&h=<hiddenId>` | a hidden terminal by its hidden id, unlocking it |
+
+With several targets the priority is `t` > `personal` > `h`. Targets without `c` are ignored,
+and a campaign the user cannot see falls back to campaign selection. The emulator strips the
+query once it has routed, so a reload does not reopen the target. Deep links also boot offline
+from the cached shell.
+
+When the Pip-Boy opens a terminal it appends `#handoff=<code>`: a single-use login code valid
+for 60 seconds (`POST /auth/handoff`), redeemed and stripped by the emulator on arrival. Tokens
+never appear in a URL. The Pip-Boy derives the emulator's origin by swapping its `pipboy.`
+label for `terminal.`, and the CMS swaps `cms.` (override: `window.PIPBOY_TERMINAL_ORIGIN` in
+the Pip-Boy, `environment.terminalOrigin` in the CMS).
+
 ## Routing
 
 Host → container mapping is defined in [`deploy/magnus.caddy`](deploy/magnus.caddy):

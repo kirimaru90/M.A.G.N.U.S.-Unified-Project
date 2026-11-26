@@ -172,6 +172,11 @@ API rejects non-admin writes to them anyway.
 - **Terminals** — list, create, import/export JSON, and a full editor: metadata, state
   schema, fictional-user logins, recursive node/choice/variant/condition/mutation editors,
   and the derived flow graph.
+- **Terminal QR codes** — a QR action on the terminals list and the detail page: preview,
+  SVG and PNG download and print, for printed props. Public terminals encode `?c&t`, private
+  ones their hidden id (`?c&h`); a private terminal without a hidden id gets no QR. The
+  **Condivisibile** flag (`meta.shareable`) only stops players from sharing from the
+  Pip-Boy; the GM can always print a code.
 - **Campaign map** — Leaflet authoring surface: place a point, set type/radius/parent,
   toggle player visibility, preview the Pip-Boy's visibility filter, import/export places.
 - **Users** — CRUD, role assignment, password reset.
@@ -188,6 +193,9 @@ API rejects non-admin writes to them anyway.
   no module keeps a parallel copy.
 - **Personal terminal** — an authenticated player can open their own character as a terminal,
   generated server-side from live character data.
+- **Deep links** — `?c=<campaign>` opens a campaign's terminal list, and `&t=`, `&personal=`
+  or `&h=` opens a terminal directly (see [`URLS.md`](URLS.md#terminal-deep-links)). A
+  `#handoff=` code from the Pip-Boy logs the user in on arrival.
 
 ### Pip-Boy — `apps/pip-boy`
 
@@ -201,6 +209,10 @@ API rejects non-admin writes to them anyway.
   dice, settings popup.
 - **Map** — Leaflet over a dark CARTO basemap under a phosphor filter, containment-based level
   of detail, breadcrumb of the current zone, search, fullscreen, and a capped tile cache.
+- **Terminal access** — the `⌨` bezel knob opens `TERMINALI`: the player's personal sheet and
+  every terminal they know in the current campaign, one tap away in the emulator, already
+  logged in as the same user. Hidden archives unlock by typed name or by scanning a QR
+  (`◎ SCANSIONA QR`); `◈` shows a terminal's QR so players can pass it on.
 
 ### Extras
 

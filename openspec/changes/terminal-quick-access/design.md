@@ -123,4 +123,4 @@ Rollback: each app reverts on its own. The `auth_handoffs` collection is harmles
 ## Open Questions
 
 - **Spike outcome (to fill in)**: Android Chrome, both apps installed. Does a link tapped in the installed Pip-Boy open (a) the installed terminal app, (b) a Custom Tab inside the Pip-Boy, or (c) Chrome? Record the device, Android version, Chrome version and the result here.
-- Encoder choice: confirm `qrcode-generator` versus a compiled Nayuki `qrcodegen` on size and licence during implementation.
+- ~~Encoder choice~~ **Resolved:** the Pip-Boy vendors `qrcode-generator` 1.4.4 (MIT, plain JS, ~55 KB unminified, defines a global `qrcode` as a classic script). The app reads its module matrix and draws its own SVG. `jsQR` 1.4.0 (Apache-2.0) is the decoder. The scanner tests generate their fake-camera fixtures at run time as single-frame Y4M files (built with the same encoder) instead of committing an `.mjpeg`.
