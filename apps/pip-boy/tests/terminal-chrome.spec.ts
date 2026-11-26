@@ -27,15 +27,22 @@ async function openSheet(page: Page) {
 
 // ── 4.T.1 CRT layers + bezel ────────────────────────────────────────
 
-test('the bottom bezel renders the ⚙ knob, a ridged grille and the ✎ knob', async ({ page }) => {
+test('the bottom bezel renders the ⚙ knob, a ridged grille, the ⌨ knob and the ✎ knob', async ({ page }) => {
   await stubEnvironment(page);
   await page.goto('/index.html');
 
   await expect(page.locator('.pb-bezel')).toBeVisible();
-  // Exactly three children, in order: the ⚙ knob, the grille, the ✎ knob.
+  // Exactly four children, in order: the ⚙ knob, the grille, the ⌨ knob, the ✎ knob.
   const children = await page.locator('.pb-bezel > *').evaluateAll((els) => els.map((el) => el.id || el.className));
-  expect(children).toEqual(['pb-config-knob', 'pb-grille', 'pb-editor-toggle']);
-  await expect(page.locator('.pb-bezel .pb-knob')).toHaveCount(2);
+  expect(children).toEqual(['pb-config-knob', 'pb-grille', 'pb-terminal-knob', 'pb-editor-toggle']);
+  await expect(page.locator('.pb-bezel .pb-knob')).toHaveCount(3);
+
+  // ⌨ is followed by U+FE0E (text presentation), never an emoji presentation.
+  expect(await page.locator('#pb-terminal-knob').textContent()).toBe('\u2328\uFE0E');
+  await expect(page.locator('#pb-terminal-knob')).toHaveAttribute('aria-label', 'Terminali');
+  const termKnob = await page.locator('#pb-terminal-knob').boundingBox();
+  expect(termKnob!.width).toBeCloseTo(38, 0);
+  expect(termKnob!.height).toBeCloseTo(38, 0);
 
   const knob = await page.locator('#pb-config-knob').boundingBox();
   expect(knob!.width).toBeCloseTo(38, 0);
@@ -55,6 +62,9 @@ test('the bezel controls are at least 36px tap targets on every viewport', async
     await page.setViewportSize(size);
     const knob = await page.locator('#pb-config-knob').boundingBox();
     const editKnob = await page.locator('#pb-editor-toggle').boundingBox();
+    const termKnob = await page.locator('#pb-terminal-knob').boundingBox();
+    expect(termKnob!.width, `⌨ knob width at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(36);
+    expect(termKnob!.height, `⌨ knob height at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(36);
     expect(knob!.width, `knob width at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(36);
     expect(knob!.height, `knob height at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(36);
     expect(editKnob!.width, `✎ knob width at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(36);
@@ -111,6 +121,7 @@ test('the config knob and editor knob glyphs stay fully contained, and swap colo
   };
 
   await containment('#pb-config-knob');
+  await containment('#pb-terminal-knob');
   await containment('#pb-editor-toggle');
 
   const idleKnobColor = await page.locator('#pb-config-knob').evaluate((el) => getComputedStyle(el).color);
@@ -231,15 +242,16 @@ test('the case, screen, grille and knobs carry their specified radii', async ({ 
   expect(await radius('.pb-screen')).toBe('14px');
   expect(await radius('.pb-grille')).toBe('3px');
   expect(await radius('#pb-config-knob')).toBe('50%');
+  expect(await radius('#pb-terminal-knob')).toBe('50%');
   expect(await radius('#pb-editor-toggle')).toBe('50%');
 });
 
-test('buttons and inputs are square-cornered, except the two bezel knobs', async ({ page }) => {
+test('buttons and inputs are square-cornered, except the three bezel knobs', async ({ page }) => {
   await stubEnvironment(page);
   await page.goto('/index.html');
 
   const radii = await page.$$eval(
-    'button:not(#pb-config-knob):not(#pb-editor-toggle), input, select',
+    'button:not(#pb-config-knob):not(#pb-terminal-knob):not(#pb-editor-toggle), input, select',
     (els) => els.map((el) => getComputedStyle(el).borderRadius),
   );
   expect(radii.length).toBeGreaterThan(0);
@@ -247,6 +259,37 @@ test('buttons and inputs are square-cornered, except the two bezel knobs', async
 
   expect(await page.locator('#pb-config-knob').evaluate((el) => getComputedStyle(el).borderRadius)).toBe('50%');
   expect(await page.locator('#pb-editor-toggle').evaluate((el) => getComputedStyle(el).borderRadius)).toBe('50%');
+  expect(await page.locator('#pb-terminal-knob').evaluate((el) => getComputedStyle(el).borderRadius)).toBe('50%');
+});
+
+test('the ⌨ knob is dimmed and inert without a campaign, active on the dossier, lit while its popup is open', async ({ page }) => {
+  await stubEnvironment(page);
+  await page.goto('/index.html');
+
+  const knob = page.locator('#pb-terminal-knob');
+  await expect(knob).toBeDisabled();
+  expect(await knob.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.5');
+  await knob.click({ force: true });
+  await expect(page.locator('#pb-terminals-popup')).toHaveCount(0);
+
+  await login(page);
+  await expect(page.locator('#pb-char-list')).toBeVisible();
+  await expect(knob).toBeEnabled();
+  const idle = await knob.evaluate((el) => getComputedStyle(el).color);
+  await knob.click();
+  await expect(page.locator('#pb-terminals-popup')).toBeVisible();
+  await expect(knob).toHaveClass(/\bon\b/);
+  expect(await knob.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(6, 17, 10)');
+  expect(idle).not.toBe('rgb(6, 17, 10)');
+
+  // The TERMINALI popup's own controls stay square-cornered.
+  const radii = await page.$$eval('#pb-terminals-popup button, #pb-terminals-popup input', (els) =>
+    els.map((el) => getComputedStyle(el).borderRadius),
+  );
+  for (const r of radii) expect(r).toBe('0px');
+
+  await page.locator('#pb-terminals-popup [data-close]').click();
+  await expect(knob).not.toHaveClass(/\bon\b/);
 });
 
 // ── 4.T.3 glyphs, not emoji ─────────────────────────────────────────

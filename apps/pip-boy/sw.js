@@ -120,6 +120,21 @@ const REQUIRED_SHELL_URLS = [
   // mounts no layers control, so nothing requests them (see the vendor README).
   './src/vendor/leaflet/leaflet.esm.js',
   './src/vendor/leaflet/leaflet.css',
+  // The `⌨` TERMINALI popup and its vendored QR libraries (jsQR decodes, the
+  // qrcode-generator encoder draws), both loaded lazily but precached so the
+  // scanner and the share popup work offline.
+  './src/api/terminals.js',
+  './src/engine/chrome.js',
+  './src/engine/terminal-access/popup.js',
+  './src/engine/terminal-access/shell.js',
+  './src/engine/terminal-access/urls.js',
+  './src/engine/terminal-access/open.js',
+  './src/engine/terminal-access/result-popup.js',
+  './src/engine/terminal-access/share-popup.js',
+  './src/engine/terminal-access/scanner.js',
+  './src/engine/terminal-access/load-script.js',
+  './src/vendor/jsqr/jsQR.js',
+  './src/vendor/qrcode/qrcode.js',
 ];
 
 // Optional shell assets — cached individually (best-effort) so a single failed

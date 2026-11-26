@@ -40,6 +40,16 @@ export function getUser() {
     return _currentUser;
 }
 
+// True when the token is held in localStorage, i.e. the user chose "Ricordami".
+// The terminal handoff carries this choice to the emulator.
+export function isRemembered() {
+    try {
+        return !!localStorage.getItem(SESSION_KEY);
+    } catch (_) {
+        return false;
+    }
+}
+
 export function isAuthenticated() {
     return !!getToken();
 }

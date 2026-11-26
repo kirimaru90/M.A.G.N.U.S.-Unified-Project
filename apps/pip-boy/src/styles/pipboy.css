@@ -321,8 +321,9 @@ body {
     flex: none;
 }
 
-/* The bezel's two knobs, identical but for their glyph: `⚙` is the settings
-   control (pipboy-settings), `✎` the editor-mode toggle. Each is a <button>
+/* The bezel's three knobs, identical but for their glyph: `⚙` is the settings
+   control (pipboy-settings), `⌨` the terminal control (pipboy-terminal-access),
+   `✎` the editor-mode toggle. Each is a <button>
    carrying its own glyph. The `✎` knob is permanent case furniture, present on
    every screen and never `hidden`, but `disabled` (dim, out of the tab order,
    activation blocked natively) off-sheet or without write permission. */
@@ -358,7 +359,10 @@ body {
     background: repeating-linear-gradient(90deg, #2a2f22 0 3px, #12140d 3px 6px);
 }
 
-/* Lit state, shared by both bezel controls: each carries its own "on" light
+/* `⌨` sits right of the grille, beside `✎`: the grille gives up the width. */
+#pb-terminal-knob { margin-right: 10px; }
+
+/* Lit state, shared by the three bezel controls: each carries its own "on" light
    directly on its own body — solid phosphor fill with a glow — rather than
    pairing with a separate LED element. The glyph swaps to the dark
    screen-background ink so it stays legible against its own bright fill
@@ -366,6 +370,7 @@ body {
    never critical-red — critical-red stays reserved for the critical state, so
    a lit control is never mistakable for a critical signal. */
 #pb-config-knob.on,
+#pb-terminal-knob.on,
 #pb-editor-toggle.on {
     background: var(--phosphor);
     border-color: var(--phosphor);
@@ -2185,3 +2190,37 @@ button.pb-consumable-name:hover { text-shadow: 0 0 6px var(--phosphor); }
 .pb-toggle-row--invalid .pb-toggle { border-color: var(--critical-border); box-shadow: var(--critical-glow); }
 .pb-codex-place-field { display: flex; gap: 6px; }
 .pb-codex-place-pick { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Terminal access popups (⌨ TERMINALI, result, share, scanner) ── */
+
+.pb-term-list { display: flex; flex-direction: column; gap: 4px; }
+.pb-term-row { display: flex; gap: 4px; align-items: stretch; }
+.pb-term-open,
+.pb-term-share {
+    background: transparent;
+    border: 1px solid var(--green-border);
+    color: var(--phosphor);
+    font-family: var(--font-body);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.pb-term-open { flex: 1; min-width: 0; text-align: left; padding: 8px; overflow-wrap: anywhere; }
+.pb-term-share { flex: none; width: 36px; font-size: 16px; padding: 0; }
+.pb-term-open:hover,
+.pb-term-share:hover { background: var(--green-fill); }
+.pb-term-mark { opacity: 0.8; }
+.pb-term-name-row { display: flex; gap: 4px; margin: 0; }
+.pb-term-name-row .pb-input { flex: 1; min-width: 0; }
+.pb-term-name-row .pb-btn { flex: none; }
+.pb-term-status { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.pb-term-status--error { opacity: 0.85; }
+.pb-term-result-title { font-family: var(--font-display); font-size: 16px; overflow-wrap: anywhere; }
+.pb-term-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.pb-term-caption { font-size: 10px; letter-spacing: 2px; text-align: center; opacity: 0.7; }
+/* The QR: square modules, no blur or glow over them (the panel is plain fill). */
+.pb-term-qr-panel { display: flex; justify-content: center; }
+.pb-term-qr { display: block; width: 100%; max-width: 240px; height: auto; image-rendering: pixelated; }
+.pb-term-video-frame { border: 1px solid var(--green-border); background: #000; aspect-ratio: 1 / 1; overflow: hidden; }
+.pb-term-video { display: block; width: 100%; height: 100%; object-fit: cover; }

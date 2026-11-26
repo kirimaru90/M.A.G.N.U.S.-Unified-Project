@@ -59,6 +59,11 @@
                  open (chrome.js) and carries its own lit state; no separate LED. -->
             <button class="pb-knob" id="pb-config-knob" type="button" aria-label="Impostazioni" title="Impostazioni">&#9881;</button>
             <span class="pb-grille" aria-hidden="true"></span>
+            <!-- The `⌨` terminal control (pipboy-terminal-access): opens the
+                 TERMINALI popup. Permanent furniture like `✎`, but `disabled`
+                 on every screen without a current campaign (chrome.js). U+FE0E
+                 forces the text glyph, never an emoji presentation. -->
+            <button class="pb-knob" id="pb-terminal-knob" type="button" aria-label="Terminali" title="Terminali" disabled>&#9000;&#xFE0E;</button>
             <!-- The second knob, identical to ⚙ but for its glyph, is the `✎`
                  editor-mode toggle. It is permanent bezel furniture — always
                  visible, never `hidden` — but `disabled` off-sheet and for a

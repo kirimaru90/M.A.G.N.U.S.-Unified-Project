@@ -30,21 +30,21 @@
 
 ## 5. Pip-Boy — bezel knob and chrome
 
-- [ ] 5.1 `index.html`: add the `⌨︎` knob (`#pb-terminal-knob`, `aria-label="Terminali"`) between the grille and `✎`; CSS so the grille gives up the width and the band stays 56 px
-- [ ] 5.2 `src/engine/chrome.js`: wire the enabled/dimmed state (current campaign present) and the lit state (driven by the terminal-access popups)
-- [ ] 5.3 Tests: extend `tests/terminal-chrome.spec.ts` with three knobs in order `⚙ grille ⌨ ✎`, the knob size ≥ 36 px, the 56 px band, the rounded-element list including the new knob, no emoji, dimmed on the login screen. Run `npx playwright test tests/terminal-chrome.spec.ts`
+- [x] 5.1 `index.html`: add the `⌨︎` knob (`#pb-terminal-knob`, `aria-label="Terminali"`) between the grille and `✎`; CSS so the grille gives up the width and the band stays 56 px
+- [x] 5.2 `src/engine/chrome.js`: wire the enabled/dimmed state (current campaign present) and the lit state (driven by the terminal-access popups)
+- [x] 5.3 Tests: extend `tests/terminal-chrome.spec.ts` with three knobs in order `⚙ grille ⌨ ✎`, the knob size ≥ 36 px, the 56 px band, the rounded-element list including the new knob, no emoji, dimmed on the login screen. Run `npx playwright test tests/terminal-chrome.spec.ts`
 
 ## 6. Pip-Boy — terminal access popups
 
-- [ ] 6.1 `src/api/config.js`: `TERMINAL_ORIGIN` (derived from `pipboy.` → `terminal.`, with an override); `src/api/terminals.js`: `listTerminals`, `resolveTerminal`, `mintHandoff`
-- [ ] 6.2 Vendor `src/vendor/jsqr/jsQR.js` and the QR encoder (`src/vendor/qrcode/`), with licence files; add a lazy classic-script loader; add both to the `sw.js` shell list
-- [ ] 6.3 `src/engine/terminal-access/popup.js`: the `TERMINALI` popup (personal row when the viewer is the owner or an admin on the sheet; the list with `◉`/`◈`; empty and error states; the name input)
-- [ ] 6.4 `src/engine/terminal-access/open.js`: mint the handoff inside the gesture, then open a synthesized `_blank` anchor; the no-fragment fallback
-- [ ] 6.5 `src/engine/terminal-access/result-popup.js`: the six outcomes with their actions; refresh the list on `added`
-- [ ] 6.6 `src/engine/terminal-access/scanner.js`: `getUserMedia`, the rAF decode loop with jsQR (`attemptBoth`), URL validation (origin, `c`, `t`/`h`, current campaign), track stops on close/back/`visibilitychange`/`pagehide`, the camera-denied state
-- [ ] 6.7 `src/engine/terminal-access/share-popup.js`: the `CONDIVIDI ARCHIVIO` popup with the SVG QR (dark ink on a phosphor panel, ECC M, quiet zone 4); `?c&t` vs `?c&h`
-- [ ] 6.8 Integrate with `back.js` overlay stacking and `chrome.js` lit state
-- [ ] 6.9 Tests: new `tests/terminal-access.spec.ts` covering the popup list and markers, the personal row without `◈`, `shareable:false` hiding `◈`, a typed name → added/known/404/network result popups, `▸ APRI ORA` opening `<origin>/?c&t#handoff=…` (capture the popup page URL), the mint-failure fallback, back closing only the top popup, a share popup QR that decodes (via jsQR in the page) to the expected URL, the scanner with Chromium `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=tests/fixtures/qr-hidden.mjpeg` resolving and ending tracks, the foreign-QR and other-campaign states, the camera-denied state. Extend `tests/pwa-installability.spec.ts` with the vendored files in the shell cache. Run only those files
+- [x] 6.1 `src/api/config.js`: `TERMINAL_ORIGIN` (derived from `pipboy.` → `terminal.`, with an override); `src/api/terminals.js`: `listTerminals`, `resolveTerminal`, `mintHandoff`
+- [x] 6.2 Vendor `src/vendor/jsqr/jsQR.js` and the QR encoder (`src/vendor/qrcode/`), with licence files; add a lazy classic-script loader; add both to the `sw.js` shell list
+- [x] 6.3 `src/engine/terminal-access/popup.js`: the `TERMINALI` popup (personal row when the viewer is the owner or an admin on the sheet; the list with `◉`/`◈`; empty and error states; the name input)
+- [x] 6.4 `src/engine/terminal-access/open.js`: mint the handoff inside the gesture, then open a synthesized `_blank` anchor; the no-fragment fallback
+- [x] 6.5 `src/engine/terminal-access/result-popup.js`: the six outcomes with their actions; refresh the list on `added`
+- [x] 6.6 `src/engine/terminal-access/scanner.js`: `getUserMedia`, the rAF decode loop with jsQR (`attemptBoth`), URL validation (origin, `c`, `t`/`h`, current campaign), track stops on close/back/`visibilitychange`/`pagehide`, the camera-denied state
+- [x] 6.7 `src/engine/terminal-access/share-popup.js`: the `CONDIVIDI ARCHIVIO` popup with the SVG QR (dark ink on a phosphor panel, ECC M, quiet zone 4); `?c&t` vs `?c&h`
+- [x] 6.8 Integrate with `back.js` overlay stacking and `chrome.js` lit state
+- [x] 6.9 Tests: new `tests/terminal-access.spec.ts` covering the popup list and markers, the personal row without `◈`, `shareable:false` hiding `◈`, a typed name → added/known/404/network result popups, `▸ APRI ORA` opening `<origin>/?c&t#handoff=…` (capture the popup page URL), the mint-failure fallback, back closing only the top popup, a share popup QR that decodes (via jsQR in the page) to the expected URL, the scanner with Chromium `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=tests/fixtures/qr-hidden.mjpeg` resolving and ending tracks, the foreign-QR and other-campaign states, the camera-denied state. Extend `tests/pwa-installability.spec.ts` with the vendored files in the shell cache. Run only those files
 
 ## 7. CMS — `shareable` and QR
 

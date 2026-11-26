@@ -14,7 +14,7 @@ import { renderCharacterSelect } from './screens/character-select.js';
 import { renderCreate } from './screens/create.js';
 import { renderSheet, stopSheetWakeLock } from './screens/sheet.js';
 import { mount } from './engine/render.js';
-import { setEditorToggle, setCriticalChrome, setEditorChrome } from './engine/chrome.js';
+import { setEditorToggle, setCriticalChrome, setEditorChrome, setTerminalAccess } from './engine/chrome.js';
 import { setScreenNav } from './engine/nav.js';
 import { installBackAction } from './engine/back.js';
 import { getPrefs } from './state/prefs.js';
@@ -64,6 +64,8 @@ function resetChrome() {
     setEditorToggle({ canEdit: false, onToggleEdit: null });
     setCriticalChrome(false);
     setEditorChrome(false);
+    // `⌨` needs a current campaign; the dossier and the sheet re-enable it.
+    setTerminalAccess(null);
     // Immersive-map mode rides a class on the shell root (#app); the statusbar
     // stays visible in immersive, so a user can leave the sheet (e.g. DOSSIER)
     // while immersive. Clear it here — the "left the sheet" point — so the class
@@ -154,6 +156,7 @@ async function showCampaignSelect() {
 async function showCharacterSelect(campaignId, campaignName) {
     resetChrome();
     setNav({ up: showCampaignSelect, changeCampaign: showCampaignSelect, logout: doLogout });
+    setTerminalAccess({ campaignId });
     await renderCharacterSelect(root, {
         campaignId,
         campaignName,
@@ -201,6 +204,7 @@ function showSheet(campaignId, campaignName, character, warning) {
     mountedSheet = sheet;
     const toDossier = () => showCharacterSelect(campaignId, campaignName);
     setNav({ up: toDossier, changeCharacter: toDossier, changeCampaign: showCampaignSelect, logout: doLogout });
+    setTerminalAccess({ campaignId, character });
     sheet.handle = renderSheet(root, {
         campaignId,
         character,

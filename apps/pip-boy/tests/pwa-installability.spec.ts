@@ -93,6 +93,40 @@ test.describe(() => {
     });
   });
 
+  // The TERMINALI popup loads jsQR and the QR encoder lazily, so they are only
+  // offline if the install precached them alongside the terminal-access modules.
+  test('the shell cache holds the vendored QR libraries and the terminal-access modules', async ({ page }) => {
+    await stubEnvironment(page, { allowServiceWorker: true });
+    await page.goto('/index.html');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+
+    const cached = await page.evaluate(async () => {
+      const name = (await caches.keys()).find((k) => k.startsWith('pipboy-') && !k.startsWith('pipboy-tiles'));
+      const cache = await caches.open(name!);
+      const paths = [
+        '/src/vendor/jsqr/jsQR.js',
+        '/src/vendor/qrcode/qrcode.js',
+        '/src/api/terminals.js',
+        '/src/engine/terminal-access/popup.js',
+        '/src/engine/terminal-access/scanner.js',
+        '/src/engine/terminal-access/share-popup.js',
+        '/src/engine/terminal-access/result-popup.js',
+        '/src/engine/terminal-access/load-script.js',
+      ];
+      const out: Record<string, boolean> = {};
+      for (const p of paths) out[p] = !!(await cache.match(p));
+      return out;
+    });
+    for (const [path, ok] of Object.entries(cached)) expect(ok, `${path} precached`).toBe(true);
+
+    await page.evaluate(async () => {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+      const names = await caches.keys();
+      await Promise.all(names.map((n) => caches.delete(n)));
+    });
+  });
+
   // The bug this guards against: cache.addAll/cache.add's underlying fetch()
   // calls can be satisfied by the browser's own HTTP cache — a layer separate
   // from Cache Storage — so a freshly-versioned shell cache could silently end

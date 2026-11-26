@@ -3,6 +3,7 @@
 // mount into `#app` and cannot reach these, so they drive them through here.
 
 import { openSettingsPopup } from './settings-popup.js';
+import { openTerminalsPopup } from './terminal-access/popup.js';
 
 const statusbar = () => document.getElementById('pb-statusbar');
 const screenEl = () => document.getElementById('pb-screen');
@@ -14,6 +15,8 @@ const editorToggleEl = () => document.getElementById('pb-editor-toggle');
 // The `⚙` settings control is the bottom bezel's left knob — always rendered,
 // so it is wired once below rather than per sheet-mount.
 const configKnobEl = () => document.getElementById('pb-config-knob');
+// The `⌨` terminal control, between the grille and `✎`.
+const terminalKnobEl = () => document.getElementById('pb-terminal-knob');
 
 let boundToggleEdit = null;
 // The critical-red ring takes precedence over the phosphor-colored editor
@@ -51,6 +54,27 @@ export function setEditorToggle({ canEdit, onToggleEdit }) {
 configKnobEl()?.addEventListener('click', () => {
     configKnobEl()?.classList.add('on');
     openSettingsPopup(() => configKnobEl()?.classList.remove('on'));
+});
+
+// The `⌨` knob's context: `{ campaignId, character? }` while a screen with a
+// current campaign is mounted (the dossier, the sheet), null elsewhere. Without
+// one the knob is `disabled`: dimmed and inert.
+let terminalCtx = null;
+
+/** Enable `⌨` for the mounted screen's campaign (and character, on the sheet), or disable it with `null`. */
+export function setTerminalAccess(ctx) {
+    terminalCtx = ctx && ctx.campaignId ? ctx : null;
+    const knob = terminalKnobEl();
+    if (knob) knob.disabled = !terminalCtx;
+}
+
+// Lit for exactly as long as the TERMINALI popup is open; the popups opened
+// from it (result, share, scanner) stack on top of it, so they keep it lit too.
+terminalKnobEl()?.addEventListener('click', () => {
+    if (!terminalCtx || document.getElementById('pb-terminals-popup')) return;
+    const knob = terminalKnobEl();
+    knob?.classList.add('on');
+    openTerminalsPopup(terminalCtx, { onClose: () => knob?.classList.remove('on') });
 });
 
 /** Critical state rings the screen critical-red and swaps the status dot and label. */
