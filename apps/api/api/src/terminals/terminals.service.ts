@@ -25,6 +25,7 @@ import {
   FictionalUserDto,
 } from './dto/terminal-content.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
+import { ResolveTerminalDto } from './dto/resolve-terminal.dto';
 
 function isDuplicateKeyError(error: unknown): boolean {
   return (
@@ -182,7 +183,10 @@ export class TerminalsService {
       state: dto.state ?? {},
       nodes: dto.nodes,
     };
-    if (dto.login && (dto.login.users?.length || dto.login.gateOnBoot !== undefined)) {
+    if (
+      dto.login &&
+      (dto.login.users?.length || dto.login.gateOnBoot !== undefined)
+    ) {
       const login: Record<string, unknown> = {};
       if (dto.login.users?.length) {
         login.users = dto.login.users.map((u) => ({ username: u.username }));
@@ -378,6 +382,103 @@ export class TerminalsService {
     }
   }
 
+  private async unlockedSet(
+    campaignId: string,
+    actor?: AuthenticatedUser,
+  ): Promise<Set<string>> {
+    if (actor?.role !== 'player') return new Set();
+    const userDoc = await this.userModel
+      .findById(actor.id)
+      .select('unlockedHiddenIds')
+      .lean();
+    if (!userDoc) return new Set();
+    const unlocks: string[] =
+      userDoc.unlockedHiddenIds instanceof Map
+        ? (userDoc.unlockedHiddenIds.get(campaignId) ?? [])
+        : ((userDoc.unlockedHiddenIds as unknown as Record<string, string[]>)?.[
+            campaignId
+          ] ?? []);
+    return new Set(unlocks);
+  }
+
+  /**
+   * Lightweight lookup used by the Pip-Boy (typed name or scanned QR).
+   * Records a hidden-terminal unlock for players but never returns the
+   * playback payload, never counts a view and never writes lastCampaignId.
+   */
+  async resolve(
+    campaignId: string,
+    dto: ResolveTerminalDto,
+    actor: AuthenticatedUser,
+  ) {
+    if (!Types.ObjectId.isValid(campaignId)) throw new NotFoundException();
+    const campId = new Types.ObjectId(campaignId);
+
+    if (typeof dto.hiddenId === 'string') {
+      const hiddenId = dto.hiddenId;
+      const terminal = await this.terminalModel
+        .findOne({ campaignId: campId, 'content.meta.hiddenId': hiddenId })
+        .lean();
+      if (!terminal) {
+        await this.userModel.updateOne(
+          { _id: actor.id },
+          { $pull: { [`unlockedHiddenIds.${campaignId}`]: hiddenId } },
+        );
+        throw new NotFoundException();
+      }
+      let status: 'added' | 'known' = 'known';
+      if (actor.role === 'player') {
+        const res = await this.userModel.updateOne(
+          { _id: actor.id },
+          { $addToSet: { [`unlockedHiddenIds.${campaignId}`]: hiddenId } },
+        );
+        const meta = terminal.content?.meta as
+          | Record<string, unknown>
+          | undefined;
+        // A public terminal is visible anyway: recording it is harmless but
+        // it is not news to the player.
+        if (res.modifiedCount > 0 && meta?.public !== true) status = 'added';
+      }
+      return this.toResolveResult(terminal, status);
+    }
+
+    const terminalId = dto.terminalId;
+    if (!terminalId || !Types.ObjectId.isValid(terminalId))
+      throw new NotFoundException();
+    const terminal = await this.terminalModel
+      .findOne({ _id: new Types.ObjectId(terminalId), campaignId: campId })
+      .lean();
+    if (!terminal) throw new NotFoundException();
+    if (actor.role !== 'admin') {
+      const meta = terminal.content?.meta as
+        | Record<string, unknown>
+        | undefined;
+      if (meta?.public !== true) {
+        const hiddenId = meta?.hiddenId;
+        const unlocked = await this.unlockedSet(campaignId, actor);
+        if (typeof hiddenId !== 'string' || !unlocked.has(hiddenId))
+          throw new NotFoundException();
+      }
+    }
+    return this.toResolveResult(terminal, 'known');
+  }
+
+  private toResolveResult(
+    terminal: Terminal & { _id: unknown },
+    status: 'added' | 'known',
+  ) {
+    const summary = this.toSummary(terminal);
+    const result: Record<string, unknown> = {
+      id: summary.id,
+      title: summary.title,
+      isPublic: summary.isPublic,
+      shareable: summary.shareable,
+      status,
+    };
+    if (summary.hiddenId) result.hiddenId = summary.hiddenId;
+    return result;
+  }
+
   async listByCampaign(campaignId: string, actor?: AuthenticatedUser) {
     const terminals = await this.terminalModel
       .find({ campaignId: new Types.ObjectId(campaignId) })
@@ -387,22 +488,7 @@ export class TerminalsService {
       return terminals.map((t) => this.toSummary(t));
     }
 
-    let unlockedSet = new Set<string>();
-    if (actor?.role === 'player') {
-      const userDoc = await this.userModel
-        .findById(actor.id)
-        .select('unlockedHiddenIds')
-        .lean();
-      if (userDoc) {
-        const unlocks: string[] =
-          userDoc.unlockedHiddenIds instanceof Map
-            ? (userDoc.unlockedHiddenIds.get(campaignId) ?? [])
-            : ((
-                userDoc.unlockedHiddenIds as unknown as Record<string, string[]>
-              )?.[campaignId] ?? []);
-        unlockedSet = new Set(unlocks);
-      }
-    }
+    const unlockedSet = await this.unlockedSet(campaignId, actor);
 
     return terminals
       .filter((t) => {
@@ -561,6 +647,7 @@ export class TerminalsService {
     if (typeof meta?.hiddenId === 'string' && meta.hiddenId) {
       summary.hiddenId = meta.hiddenId;
     }
+    summary.shareable = meta?.shareable !== false;
     return summary;
   }
 }

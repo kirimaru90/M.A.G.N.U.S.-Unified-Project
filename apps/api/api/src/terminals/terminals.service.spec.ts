@@ -297,9 +297,9 @@ describe('TerminalsService.contentWithoutUsers gateOnBoot rebuild', () => {
   type RebuildFn = (dto: unknown) => Record<string, unknown>;
   function rebuild(dto: unknown): Record<string, unknown> {
     const svc = makeService({});
-    return (svc as unknown as { contentWithoutUsers: RebuildFn }).contentWithoutUsers(
-      dto,
-    );
+    return (
+      svc as unknown as { contentWithoutUsers: RebuildFn }
+    ).contentWithoutUsers(dto);
   }
   const baseDto = {
     meta: { title: 'T' },
@@ -314,7 +314,10 @@ describe('TerminalsService.contentWithoutUsers gateOnBoot rebuild', () => {
         gateOnBoot: false,
       },
     });
-    expect(content.login).toEqual({ users: [{ username: 'u' }], gateOnBoot: false });
+    expect(content.login).toEqual({
+      users: [{ username: 'u' }],
+      gateOnBoot: false,
+    });
   });
 
   it('keeps gateOnBoot:true alongside stripped users', () => {
@@ -322,7 +325,10 @@ describe('TerminalsService.contentWithoutUsers gateOnBoot rebuild', () => {
       ...baseDto,
       login: { users: [{ username: 'u', password: 'p' }], gateOnBoot: true },
     });
-    expect(content.login).toEqual({ users: [{ username: 'u' }], gateOnBoot: true });
+    expect(content.login).toEqual({
+      users: [{ username: 'u' }],
+      gateOnBoot: true,
+    });
   });
 
   it('omits gateOnBoot key when absent (no default materialised)', () => {
@@ -536,5 +542,201 @@ describe('TerminalsService.loadByHiddenId writes and self-heal', () => {
       svc.loadByHiddenId(campaignIdStr, 'vault-101', undefined),
     ).rejects.toThrow(NotFoundException);
     expect(updateOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('TerminalsService summary shareable', () => {
+  const campaignId = new Types.ObjectId();
+  const mk = (meta: object) => ({
+    _id: new Types.ObjectId(),
+    campaignId,
+    title: 'T',
+    content: { meta: { public: true, ...meta } },
+    viewCount: 0,
+  });
+
+  it('reports shareable true when absent and keeps false', async () => {
+    const terminals = [
+      mk({}),
+      mk({ shareable: false }),
+      mk({ shareable: true }),
+    ];
+    const terminalModel = {
+      find: jest
+        .fn()
+        .mockReturnValue({ lean: () => Promise.resolve(terminals) }),
+    };
+    const svc = makeService({ terminalModel });
+    const list = await svc.listByCampaign(String(campaignId), {
+      id: 'a',
+      role: 'admin',
+    });
+    expect(list.map((t) => t.shareable)).toEqual([true, false, true]);
+  });
+});
+
+describe('TerminalsService.resolve', () => {
+  const campaignId = new Types.ObjectId();
+  const cid = String(campaignId);
+  const playerId = String(new Types.ObjectId());
+  const player = { id: playerId, role: 'player' as const };
+  const admin = { id: String(new Types.ObjectId()), role: 'admin' as const };
+  const hidden = {
+    _id: new Types.ObjectId(),
+    campaignId,
+    title: 'Registro',
+    content: {
+      meta: { title: 'Registro', hiddenId: 'vault-101', public: false },
+    },
+    viewCount: 3,
+  };
+  const pub = {
+    _id: new Types.ObjectId(),
+    campaignId,
+    title: 'Pubblico',
+    content: { meta: { title: 'Pubblico', public: true, shareable: false } },
+    viewCount: 0,
+  };
+
+  function setup(opts: {
+    found?: object | null;
+    modifiedCount?: number;
+    unlocks?: string[];
+  }) {
+    const terminalModel = {
+      findOne: jest.fn().mockReturnValue({
+        lean: () => Promise.resolve(opts.found ?? null),
+      }),
+      updateOne: jest.fn(),
+    };
+    const userModel = {
+      updateOne: jest
+        .fn()
+        .mockResolvedValue({ modifiedCount: opts.modifiedCount ?? 0 }),
+      findById: jest.fn().mockReturnValue({
+        select: () => ({
+          lean: () =>
+            Promise.resolve({
+              unlockedHiddenIds: { [cid]: opts.unlocks ?? [] },
+            }),
+        }),
+      }),
+    };
+    const svc = makeService({ terminalModel, userModel });
+    return { svc, terminalModel, userModel };
+  }
+
+  it('player unlock by hiddenId reports added, returns no payload', async () => {
+    const { svc, terminalModel, userModel } = setup({
+      found: hidden,
+      modifiedCount: 1,
+    });
+    const res = await svc.resolve(cid, { hiddenId: 'vault-101' }, player);
+    expect(res).toEqual({
+      id: String(hidden._id),
+      title: 'Registro',
+      isPublic: false,
+      hiddenId: 'vault-101',
+      shareable: true,
+      status: 'added',
+    });
+    expect(userModel.updateOne).toHaveBeenCalledTimes(1);
+    expect(userModel.updateOne).toHaveBeenCalledWith(
+      { _id: playerId },
+      { $addToSet: { [`unlockedHiddenIds.${cid}`]: 'vault-101' } },
+    );
+    // no viewCount increment, no lastCampaignId write
+    expect(terminalModel.updateOne).not.toHaveBeenCalled();
+    const calls = JSON.stringify(userModel.updateOne.mock.calls);
+    expect(calls).not.toContain('lastCampaignId');
+  });
+
+  it('already unlocked hiddenId reports known', async () => {
+    const { svc } = setup({ found: hidden, modifiedCount: 0 });
+    const res = await svc.resolve(cid, { hiddenId: 'vault-101' }, player);
+    expect(res.status).toBe('known');
+  });
+
+  it('public terminal by hiddenId reports known even when newly recorded', async () => {
+    const { svc } = setup({
+      found: {
+        ...pub,
+        content: { meta: { ...pub.content.meta, hiddenId: 'p' } },
+      },
+      modifiedCount: 1,
+    });
+    const res = await svc.resolve(cid, { hiddenId: 'p' }, player);
+    expect(res.status).toBe('known');
+  });
+
+  it('admin resolve never unlocks', async () => {
+    const { svc, userModel } = setup({ found: hidden });
+    const res = await svc.resolve(cid, { hiddenId: 'vault-101' }, admin);
+    expect(res.status).toBe('known');
+    expect(userModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('unknown hiddenId → 404 and self-heal $pull', async () => {
+    const { svc, userModel } = setup({ found: null });
+    await expect(
+      svc.resolve(cid, { hiddenId: 'gone-7' }, player),
+    ).rejects.toThrow(NotFoundException);
+    expect(userModel.updateOne).toHaveBeenCalledWith(
+      { _id: playerId },
+      { $pull: { [`unlockedHiddenIds.${cid}`]: 'gone-7' } },
+    );
+  });
+
+  it('public terminal by id → known, shareable from meta', async () => {
+    const { svc, userModel } = setup({ found: pub });
+    const res = await svc.resolve(cid, { terminalId: String(pub._id) }, player);
+    expect(res).toMatchObject({
+      status: 'known',
+      isPublic: true,
+      shareable: false,
+    });
+    expect(res).not.toHaveProperty('hiddenId');
+    expect(userModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('private terminal by id without unlock → 404, nothing recorded', async () => {
+    const { svc, userModel } = setup({ found: hidden, unlocks: [] });
+    await expect(
+      svc.resolve(cid, { terminalId: String(hidden._id) }, player),
+    ).rejects.toThrow(NotFoundException);
+    expect(userModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('private terminal by id with unlock → known', async () => {
+    const { svc } = setup({ found: hidden, unlocks: ['vault-101'] });
+    const res = await svc.resolve(
+      cid,
+      { terminalId: String(hidden._id) },
+      player,
+    );
+    expect(res.status).toBe('known');
+  });
+
+  it('admin sees private terminal by id', async () => {
+    const { svc } = setup({ found: hidden });
+    const res = await svc.resolve(
+      cid,
+      { terminalId: String(hidden._id) },
+      admin,
+    );
+    expect(res.status).toBe('known');
+  });
+
+  it('malformed or foreign terminal id → 404', async () => {
+    const { svc } = setup({ found: null });
+    await expect(
+      svc.resolve(cid, { terminalId: 'nope' }, player),
+    ).rejects.toThrow(NotFoundException);
+    await expect(
+      svc.resolve(cid, { terminalId: String(new Types.ObjectId()) }, player),
+    ).rejects.toThrow(NotFoundException);
+    await expect(svc.resolve('bad', { hiddenId: 'x' }, player)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

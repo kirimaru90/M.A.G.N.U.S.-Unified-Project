@@ -276,3 +276,115 @@ describe('AuthService.login', () => {
     );
   });
 });
+
+describe('AuthService login handoff', () => {
+  const userId = '507f1f77bcf86cd799439011';
+  const nowSec = () => Math.floor(Date.now() / 1000);
+
+  function makeHandoffService(
+    opts: {
+      record?: object | null;
+      user?: object | null;
+    } = {},
+  ) {
+    const store: Record<string, unknown>[] = [];
+    const handoffModel = {
+      create: jest.fn((doc: Record<string, unknown>) => {
+        store.push(doc);
+        return Promise.resolve(doc);
+      }),
+      findOneAndDelete: jest.fn().mockReturnValue({
+        lean: () => Promise.resolve(opts.record ?? null),
+      }),
+    };
+    const userModel = {
+      findById: jest.fn().mockReturnValue({
+        lean: () =>
+          Promise.resolve(
+            opts.user === undefined
+              ? { _id: userId, role: 'player' }
+              : opts.user,
+          ),
+      }),
+    };
+    const sign = jest.fn().mockReturnValue('signed.jwt');
+    const svc = new AuthService(
+      userModel as never,
+      {} as never,
+      {} as never,
+      { sign } as never,
+      handoffModel as never,
+    );
+    return { svc, handoffModel, store, sign };
+  }
+
+  it('mints a base64url code of 32 bytes and stores only its hash', async () => {
+    const { svc, store } = makeHandoffService();
+    const exp = nowSec() + 7200;
+    const res = await svc.mintHandoff(userId, exp, true);
+    expect(res.expiresIn).toBe(60);
+    expect(res.code).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const doc = store[0];
+    expect(doc.codeHash).not.toEqual(res.code);
+    expect(JSON.stringify(doc)).not.toContain(res.code);
+    expect(doc.remember).toBe(true);
+    expect((doc.notAfter as Date).getTime()).toBe(exp * 1000);
+    const ttl = (doc.expiresAt as Date).getTime() - Date.now();
+    expect(ttl).toBeGreaterThan(55_000);
+    expect(ttl).toBeLessThanOrEqual(60_000);
+  });
+
+  it('redeem looks up by hash with an unexpired expiresAt (atomic single use)', async () => {
+    const { svc, handoffModel } = makeHandoffService();
+    await expect(svc.redeemHandoff('abc')).rejects.toThrow(
+      UnauthorizedException,
+    );
+    const [filter] = handoffModel.findOneAndDelete.mock.calls[0];
+    expect(filter.codeHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(filter.codeHash).not.toBe('abc');
+    expect(filter.expiresAt.$gt).toBeInstanceOf(Date);
+  });
+
+  it('caps the issued lifetime at the source token exp', async () => {
+    const notAfter = new Date((nowSec() + 7200) * 1000);
+    const { svc, sign } = makeHandoffService({
+      record: { userId, remember: true, notAfter },
+    });
+    const res = await svc.redeemHandoff('code');
+    expect(res.remember).toBe(true);
+    expect(res.expiresIn).toBeLessThanOrEqual(7200);
+    expect(res.expiresIn).toBeGreaterThan(7190);
+    expect(sign).toHaveBeenCalledWith(
+      { sub: userId, role: 'player' },
+      { expiresIn: res.expiresIn },
+    );
+  });
+
+  it('issues 24h without remember, 365d with remember', async () => {
+    const far = new Date((nowSec() + 400 * 86400) * 1000);
+    const a = makeHandoffService({
+      record: { userId, remember: false, notAfter: far },
+    });
+    expect((await a.svc.redeemHandoff('c')).expiresIn).toBe(86400);
+    const b = makeHandoffService({
+      record: { userId, remember: true, notAfter: far },
+    });
+    expect((await b.svc.redeemHandoff('c')).expiresIn).toBe(365 * 86400);
+  });
+
+  it('fails when the source token has already expired', async () => {
+    const past = new Date((nowSec() - 10) * 1000);
+    const { svc } = makeHandoffService({
+      record: { userId, remember: false, notAfter: past },
+    });
+    await expect(svc.redeemHandoff('c')).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('fails when the user no longer exists', async () => {
+    const { svc } = makeHandoffService({
+      record: { userId, remember: false, notAfter: new Date(Date.now() + 1e6) },
+      user: null,
+    });
+    await expect(svc.redeemHandoff('c')).rejects.toThrow(UnauthorizedException);
+  });
+});

@@ -68,6 +68,14 @@ export class MetaDto {
   @IsOptional()
   @IsBoolean()
   public?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether players may share this terminal as a QR code from the Pip-Boy. Absent means true.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  shareable?: boolean;
 }
 
 export class FictionalUserDto {

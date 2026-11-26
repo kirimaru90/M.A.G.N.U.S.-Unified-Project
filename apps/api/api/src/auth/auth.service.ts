@@ -3,6 +3,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { createHash, randomBytes } from 'crypto';
+import {
+  AuthHandoff,
+  AuthHandoffDocument,
+} from './schemas/auth-handoff.schema';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import {
   Campaign,
@@ -16,6 +21,12 @@ import {
 const INVALID_CREDENTIALS = 'Invalid credentials';
 const DEFAULT_TTL_SECONDS = 86400;
 const REMEMBERED_TTL_SECONDS = 365 * 86400;
+export const HANDOFF_TTL_SECONDS = 60;
+const INVALID_HANDOFF = 'Invalid or expired handoff code';
+
+function hashCode(code: string): string {
+  return createHash('sha256').update(code).digest('hex');
+}
 
 @Injectable()
 export class AuthService {
@@ -25,6 +36,8 @@ export class AuthService {
     @InjectModel(Character.name)
     private characterModel: Model<CharacterDocument>,
     private jwtService: JwtService,
+    @InjectModel(AuthHandoff.name)
+    private handoffModel?: Model<AuthHandoffDocument>,
   ) {}
 
   async login(username: string, password: string, rememberMe = false) {
@@ -40,6 +53,58 @@ export class AuthService {
       { expiresIn: rememberMe ? '365d' : '24h' },
     );
     return { accessToken: token, role: user.role, expiresIn };
+  }
+
+  /**
+   * Mint a single-use, 60-second login handoff code for the caller.
+   * `jwtExp` is the source token's `exp` (seconds since epoch).
+   */
+  async mintHandoff(userId: string, jwtExp: number, remember = false) {
+    const code = randomBytes(32).toString('base64url');
+    await this.handoffModel!.create({
+      codeHash: hashCode(code),
+      userId,
+      remember,
+      notAfter: new Date(jwtExp * 1000),
+      expiresAt: new Date(Date.now() + HANDOFF_TTL_SECONDS * 1000),
+    });
+    return { code, expiresIn: HANDOFF_TTL_SECONDS };
+  }
+
+  /**
+   * Exchange a handoff code for a JWT. The code is consumed atomically, so it
+   * redeems at most once. Every failure is the same generic 401.
+   */
+  async redeemHandoff(code: string) {
+    const now = Date.now();
+    const record = await this.handoffModel!.findOneAndDelete({
+      codeHash: hashCode(code),
+      expiresAt: { $gt: new Date(now) },
+    }).lean();
+    if (!record) throw new UnauthorizedException(INVALID_HANDOFF);
+
+    const user = await this.userModel.findById(record.userId).lean();
+    if (!user) throw new UnauthorizedException(INVALID_HANDOFF);
+
+    const nowSec = Math.floor(now / 1000);
+    const lifetime = record.remember
+      ? REMEMBERED_TTL_SECONDS
+      : DEFAULT_TTL_SECONDS;
+    const notAfterSec = Math.floor(new Date(record.notAfter).getTime() / 1000);
+    const exp = Math.min(nowSec + lifetime, notAfterSec);
+    const expiresIn = exp - nowSec;
+    if (expiresIn <= 0) throw new UnauthorizedException(INVALID_HANDOFF);
+
+    const accessToken = this.jwtService.sign(
+      { sub: String(user._id), role: user.role },
+      { expiresIn },
+    );
+    return {
+      accessToken,
+      role: user.role,
+      expiresIn,
+      remember: record.remember,
+    };
   }
 
   async me(userId: string) {

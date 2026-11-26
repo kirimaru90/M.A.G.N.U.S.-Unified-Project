@@ -18,7 +18,10 @@ import {
   Campaign,
   CampaignSchema,
 } from '../src/campaigns/schemas/campaign.schema';
-import { Character, CharacterSchema } from '../src/characters/schemas/character.schema';
+import {
+  Character,
+  CharacterSchema,
+} from '../src/characters/schemas/character.schema';
 import { MongooseModule } from '@nestjs/mongoose';
 import configuration from '../src/config/configuration';
 
@@ -202,7 +205,9 @@ describe('AuthModule (e2e)', () => {
       const body = JSON.parse(res.body);
       expect(body.lastCharacterId).toBeNull();
 
-      const stored = await userModel.findOne({ username: 'u-char-gone' }).lean();
+      const stored = await userModel
+        .findOne({ username: 'u-char-gone' })
+        .lean();
       expect(stored?.lastCharacterId).toBeNull();
     });
 
@@ -313,8 +318,87 @@ describe('AuthModule (e2e)', () => {
       });
       expect(JSON.parse(res.body).lastCharacterId).toBe(String(character._id));
 
-      const stored = await userModel.findOne({ username: 'u-char-valid' }).lean();
+      const stored = await userModel
+        .findOne({ username: 'u-char-valid' })
+        .lean();
       expect(stored?.lastCharacterId).toBe(String(character._id));
+    });
+  });
+  describe('login handoff', () => {
+    let token: string;
+    const mint = (payload: object = {}, t?: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/auth/handoff',
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+        payload,
+      });
+    const redeem = (code: unknown) =>
+      app.inject({
+        method: 'POST',
+        url: '/auth/handoff/redeem',
+        payload: { code },
+      });
+
+    beforeAll(async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        payload: { username: 'admin1', password: 'password123' },
+      });
+      token = JSON.parse(res.body).accessToken;
+    });
+
+    it('401 when minting without a token', async () => {
+      expect((await mint()).statusCode).toBe(401);
+    });
+
+    it('400 for a non-boolean remember and a missing code', async () => {
+      expect((await mint({ remember: 'yes' }, token)).statusCode).toBe(400);
+      const r = await app.inject({
+        method: 'POST',
+        url: '/auth/handoff/redeem',
+        payload: {},
+      });
+      expect(r.statusCode).toBe(400);
+    });
+
+    it('mint → redeem → /auth/me works once; reuse is 401', async () => {
+      const m = await mint({ remember: true }, token);
+      expect(m.statusCode).toBe(201);
+      const { code, expiresIn } = JSON.parse(m.body);
+      expect(expiresIn).toBe(60);
+      const stored = await userModel.db.collection('auth_handoffs').findOne({});
+      expect(stored!.codeHash).not.toBe(code);
+
+      const r1 = await redeem(code);
+      expect(r1.statusCode).toBe(200);
+      const body = JSON.parse(r1.body);
+      expect(body).toMatchObject({ role: 'admin', remember: true });
+      // source token is a 24h login token, so the cap applies
+      expect(body.expiresIn).toBeLessThanOrEqual(86400);
+
+      const me = await app.inject({
+        method: 'GET',
+        url: '/auth/me',
+        headers: { Authorization: `Bearer ${body.accessToken}` },
+      });
+      expect(me.statusCode).toBe(200);
+      expect(JSON.parse(me.body).username).toBe('admin1');
+
+      expect((await redeem(code)).statusCode).toBe(401);
+    });
+
+    it('an expired code is 401', async () => {
+      const { code } = JSON.parse((await mint({}, token)).body);
+      await userModel.db
+        .collection('auth_handoffs')
+        .updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+      expect((await redeem(code)).statusCode).toBe(401);
+    });
+
+    it('an unknown code is 401', async () => {
+      expect((await redeem('not-a-real-code')).statusCode).toBe(401);
     });
   });
 });

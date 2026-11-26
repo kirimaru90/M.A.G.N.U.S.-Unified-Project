@@ -1,23 +1,23 @@
 ## 1. API — terminal `shareable` flag
 
-- [ ] 1.1 Add `@IsOptional() @IsBoolean() shareable?: boolean` to `MetaDto` in `apps/api/api/src/terminals/dto/terminal-content.dto.ts`. Example content: `"meta": { "title": "Registro del Sovrintendente", "hiddenId": "vault-101", "shareable": false }`
-- [ ] 1.2 Add `shareable` (`content.meta.shareable ?? true`) to the summary built for `GET /campaigns/:id/terminals` in `terminals.service.ts`
-- [ ] 1.3 Tests: unit spec for the summary mapping (absent → `true`, `false` kept); extend `test/terminals.e2e-spec.ts` with create/detail round-trip, summary `shareable`, and 400 on a non-boolean value. Run `npx jest src/terminals/terminals.service.spec.ts` and `npm run test:e2e -- terminals`
+- [x] 1.1 Add `@IsOptional() @IsBoolean() shareable?: boolean` to `MetaDto` in `apps/api/api/src/terminals/dto/terminal-content.dto.ts`. Example content: `"meta": { "title": "Registro del Sovrintendente", "hiddenId": "vault-101", "shareable": false }`
+- [x] 1.2 Add `shareable` (`content.meta.shareable ?? true`) to the summary built for `GET /campaigns/:id/terminals` in `terminals.service.ts`
+- [x] 1.3 Tests: unit spec for the summary mapping (absent → `true`, `false` kept); extend `test/terminals.e2e-spec.ts` with create/detail round-trip, summary `shareable`, and 400 on a non-boolean value. Run `npx jest src/terminals/terminals.service.spec.ts` and `npm run test:e2e -- terminals`
 
 ## 2. API — `POST /campaigns/:id/terminals/resolve`
 
-- [ ] 2.1 Add `ResolveTerminalDto` (exactly one of `hiddenId` / `terminalId`, enforced by a custom validator → 400)
-- [ ] 2.2 Implement `TerminalsService.resolve(campaignId, dto, user)`: campaign access as in the list route; the `hiddenId` form with `$addToSet` for players (status from `modifiedCount`) and the self-heal `$pull` on a miss; the `terminalId` form with the list's visibility rule; return the summary plus `status`. No `viewCount` and no `lastCampaignId` write
-- [ ] 2.3 Add the controller route (JWT guard required, `POST`, Swagger docs)
-- [ ] 2.4 Tests: unit specs for each branch (added/known, admin no-unlock, self-heal, private-by-id 404, viewCount untouched); extend `test/terminals.e2e-spec.ts` with player unlock, then the terminal listed with `hiddenId`, 400 bodies, 401 without a token. Run only those files
+- [x] 2.1 Add `ResolveTerminalDto` (exactly one of `hiddenId` / `terminalId`, enforced by a custom validator → 400)
+- [x] 2.2 Implement `TerminalsService.resolve(campaignId, dto, user)`: campaign access as in the list route; the `hiddenId` form with `$addToSet` for players (status from `modifiedCount`) and the self-heal `$pull` on a miss; the `terminalId` form with the list's visibility rule; return the summary plus `status`. No `viewCount` and no `lastCampaignId` write
+- [x] 2.3 Add the controller route (JWT guard required, `POST`, Swagger docs)
+- [x] 2.4 Tests: unit specs for each branch (added/known, admin no-unlock, self-heal, private-by-id 404, viewCount untouched); extend `test/terminals.e2e-spec.ts` with player unlock, then the terminal listed with `hiddenId`, 400 bodies, 401 without a token. Run only those files
 
 ## 3. API — login handoff
 
-- [ ] 3.1 Add the `AuthHandoff` Mongoose schema (`codeHash` unique, `userId`, `remember`, `notAfter`, `expiresAt` with `expireAfterSeconds: 0`) in `apps/api/api/src/auth/schemas/`
-- [ ] 3.2 `AuthService.mintHandoff(user, jwtExp, remember)`: 32 random bytes in base64url; store the SHA-256 hash; return `{ code, expiresIn: 60 }`
-- [ ] 3.3 `AuthService.redeemHandoff(code)`: `findOneAndDelete` with `expiresAt > now`; load the user; `exp = min(now + lifetime(remember), notAfter)`; sign with the existing JWT config; a generic 401 on every failure
-- [ ] 3.4 Controller routes `POST /auth/handoff` (JWT guard; reads `exp` from the verified token) and `POST /auth/handoff/redeem` (public), with DTOs and Swagger docs
-- [ ] 3.5 Tests: `auth.service.spec.ts` covering hash ≠ code, single use, expiry, lifetime cap by `notAfter`, 24h vs 365d, deleted user; extend `test/auth.e2e-spec.ts` with mint → redeem → `/auth/me`, a reused code, an expired code (manipulate `expiresAt`), 401 on an unauthenticated mint. Run only those files
+- [x] 3.1 Add the `AuthHandoff` Mongoose schema (`codeHash` unique, `userId`, `remember`, `notAfter`, `expiresAt` with `expireAfterSeconds: 0`) in `apps/api/api/src/auth/schemas/`
+- [x] 3.2 `AuthService.mintHandoff(user, jwtExp, remember)`: 32 random bytes in base64url; store the SHA-256 hash; return `{ code, expiresIn: 60 }`
+- [x] 3.3 `AuthService.redeemHandoff(code)`: `findOneAndDelete` with `expiresAt > now`; load the user; `exp = min(now + lifetime(remember), notAfter)`; sign with the existing JWT config; a generic 401 on every failure
+- [x] 3.4 Controller routes `POST /auth/handoff` (JWT guard; reads `exp` from the verified token) and `POST /auth/handoff/redeem` (public), with DTOs and Swagger docs
+- [x] 3.5 Tests: `auth.service.spec.ts` covering hash ≠ code, single use, expiry, lifetime cap by `notAfter`, 24h vs 365d, deleted user; extend `test/auth.e2e-spec.ts` with mint → redeem → `/auth/me`, a reused code, an expired code (manipulate `expiresAt`), 401 on an unauthenticated mint. Run only those files
 
 ## 4. Emulator — handoff and deep-link boot
 

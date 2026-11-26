@@ -1796,3 +1796,276 @@ describe('/auth/me self-heal lastCampaignId (e2e)', () => {
     expect(JSON.parse(res.body).lastCampaignId).toBeNull();
   });
 });
+
+describe('Terminal shareable flag and resolve (e2e)', () => {
+  let app: NestFastifyApplication;
+  let userModel: Model<User>;
+  let terminalModelDb: ReturnType<Model<User>['db']['collection']>;
+  let adminToken: string;
+  let playerToken: string;
+  let playerId: string;
+  let campaignId: string;
+  let publicTerminalId: string;
+  let hiddenTerminalId: string;
+
+  const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
+  const unlocksOf = async (id: string): Promise<string[]> => {
+    const doc = await userModel.findById(id).lean();
+    const raw = doc!.unlockedHiddenIds as unknown as
+      | Map<string, string[]>
+      | Record<string, string[]>
+      | undefined;
+    if (raw instanceof Map) return raw.get(campaignId) ?? [];
+    return raw?.[campaignId] ?? [];
+  };
+  const resolve = (payload: object, token?: string) =>
+    app.inject({
+      method: 'POST',
+      url: `/campaigns/${campaignId}/terminals/resolve`,
+      headers: token ? auth(token) : {},
+      payload,
+    });
+
+  beforeAll(async () => {
+    const uri = await startMongoMemoryServer();
+    const module = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
+        mongooseTestModule(uri),
+        MongooseModule.forFeature([
+          { name: User.name, schema: UserSchema },
+          { name: FictionalUser.name, schema: FictionalUserSchema },
+          { name: Campaign.name, schema: CampaignSchema },
+        ]),
+        AuthModule,
+        UsersModule,
+        CampaignsModule,
+        TerminalsModule,
+      ],
+    }).compile();
+    app = await createTestApp(module);
+    userModel = module.get(getModelToken(User.name));
+    terminalModelDb = userModel.db.collection('terminals');
+
+    const hash = await bcrypt.hash('pass', 4);
+    await userModel.create({
+      username: 'admin',
+      passwordHash: hash,
+      role: 'admin',
+    });
+    await userModel.create({
+      username: 'player',
+      passwordHash: hash,
+      role: 'player',
+    });
+    const login = async (username: string) =>
+      JSON.parse(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/auth/login',
+            payload: { username, password: 'pass' },
+          })
+        ).body,
+      ).accessToken as string;
+    adminToken = await login('admin');
+    playerToken = await login('player');
+    playerId = JSON.parse(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/auth/me',
+          headers: auth(playerToken),
+        })
+      ).body,
+    ).id;
+
+    const cr = await app.inject({
+      method: 'POST',
+      url: '/campaigns',
+      headers: auth(adminToken),
+      payload: { name: 'C', isActive: true, isPublic: false },
+    });
+    campaignId = JSON.parse(cr.body).id;
+    const ap = await app.inject({
+      method: 'POST',
+      url: `/campaigns/${campaignId}/players`,
+      headers: auth(adminToken),
+      payload: { playerId },
+    });
+    if (ap.statusCode >= 300) throw new Error(`add player failed: ${ap.body}`);
+
+    const t1 = await app.inject({
+      method: 'POST',
+      url: `/campaigns/${campaignId}/terminals`,
+      headers: auth(adminToken),
+      payload: { meta: { title: 'Public T', public: true }, nodes: {} },
+    });
+    publicTerminalId = JSON.parse(t1.body).id;
+    const t2 = await app.inject({
+      method: 'POST',
+      url: `/campaigns/${campaignId}/terminals`,
+      headers: auth(adminToken),
+      payload: {
+        meta: {
+          title: 'Registro del Sovrintendente',
+          hiddenId: 'vault-101',
+          public: false,
+          shareable: false,
+        },
+        nodes: {},
+      },
+    });
+    hiddenTerminalId = JSON.parse(t2.body).id;
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await stopMongoMemoryServer();
+  });
+
+  describe('meta.shareable', () => {
+    it('round-trips false through detail and export', async () => {
+      const d = await app.inject({
+        method: 'GET',
+        url: `/terminals/${hiddenTerminalId}`,
+        headers: auth(adminToken),
+      });
+      expect(JSON.parse(d.body).content.meta.shareable).toBe(false);
+      const e = await app.inject({
+        method: 'POST',
+        url: `/terminals/${hiddenTerminalId}/export`,
+        headers: auth(adminToken),
+      });
+      expect(JSON.parse(e.body).meta.shareable).toBe(false);
+    });
+
+    it('summary reports shareable (true when absent)', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/campaigns/${campaignId}/terminals`,
+        headers: auth(adminToken),
+      });
+      const list = JSON.parse(res.body) as { id: string; shareable: boolean }[];
+      expect(list.find((t) => t.id === publicTerminalId)!.shareable).toBe(true);
+      expect(list.find((t) => t.id === hiddenTerminalId)!.shareable).toBe(
+        false,
+      );
+    });
+
+    it('rejects a non-boolean shareable with 400', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: `/campaigns/${campaignId}/terminals`,
+        headers: auth(adminToken),
+        payload: { meta: { title: 'X', shareable: 'yes' }, nodes: {} },
+      });
+      expect(res.statusCode).toBe(400);
+    });
+  });
+
+  describe('POST /campaigns/:id/terminals/resolve', () => {
+    it('401 without a token', async () => {
+      const res = await resolve({ hiddenId: 'vault-101' });
+      expect(res.statusCode).toBe(401);
+    });
+
+    it.each([[{}], [{ hiddenId: 'a', terminalId: 'b' }], [{ hiddenId: 7 }]])(
+      '400 for body %j',
+      async (body) => {
+        const res = await resolve(body, playerToken);
+        expect(res.statusCode).toBe(400);
+      },
+    );
+
+    it('private terminal by id before unlock → 404', async () => {
+      const res = await resolve({ terminalId: hiddenTerminalId }, playerToken);
+      expect(res.statusCode).toBe(404);
+      expect(await unlocksOf(playerId)).toEqual([]);
+    });
+
+    it('player unlocks by name: added, no payload, no view, no lastCampaignId', async () => {
+      const res = await resolve({ hiddenId: 'vault-101' }, playerToken);
+      expect(res.statusCode).toBe(200);
+      const body = JSON.parse(res.body);
+      expect(body).toEqual({
+        id: hiddenTerminalId,
+        title: 'Registro del Sovrintendente',
+        isPublic: false,
+        hiddenId: 'vault-101',
+        shareable: false,
+        status: 'added',
+      });
+      expect(await unlocksOf(playerId)).toContain('vault-101');
+      const t = await terminalModelDb.findOne({
+        _id: new Types.ObjectId(hiddenTerminalId),
+      });
+      expect(t!.viewCount ?? 0).toBe(0);
+      const u = await userModel.findById(playerId).lean();
+      expect(u!.lastCampaignId ?? null).toBeNull();
+    });
+
+    it('then the terminal is listed with its hiddenId', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/campaigns/${campaignId}/terminals`,
+        headers: auth(playerToken),
+      });
+      const list = JSON.parse(res.body) as { id: string; hiddenId?: string }[];
+      expect(list.find((t) => t.id === hiddenTerminalId)?.hiddenId).toBe(
+        'vault-101',
+      );
+    });
+
+    it('second resolve reports known; by id now visible', async () => {
+      expect(
+        JSON.parse((await resolve({ hiddenId: 'vault-101' }, playerToken)).body)
+          .status,
+      ).toBe('known');
+      const byId = await resolve({ terminalId: hiddenTerminalId }, playerToken);
+      expect(byId.statusCode).toBe(200);
+      expect(JSON.parse(byId.body).status).toBe('known');
+    });
+
+    it('public terminal by id → known', async () => {
+      const res = await resolve({ terminalId: publicTerminalId }, playerToken);
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body)).toMatchObject({
+        status: 'known',
+        isPublic: true,
+      });
+    });
+
+    it('admin resolve reports known and records nothing', async () => {
+      const res = await resolve({ hiddenId: 'vault-101' }, adminToken);
+      expect(JSON.parse(res.body).status).toBe('known');
+      const admin = await userModel.findOne({ username: 'admin' }).lean();
+      const raw = admin!.unlockedHiddenIds as unknown as
+        | Record<string, string[]>
+        | Map<string, string[]>
+        | undefined;
+      const list = raw instanceof Map ? raw.get(campaignId) : raw?.[campaignId];
+      expect(list ?? []).toEqual([]);
+    });
+
+    it('unknown name → 404 and stale unlock self-heals', async () => {
+      await userModel.updateOne(
+        { _id: playerId },
+        { $addToSet: { [`unlockedHiddenIds.${campaignId}`]: 'gone-7' } },
+      );
+      const res = await resolve({ hiddenId: 'gone-7' }, playerToken);
+      expect(res.statusCode).toBe(404);
+      expect(await unlocksOf(playerId)).not.toContain('gone-7');
+    });
+
+    it('404 for a campaign the caller cannot access', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: `/campaigns/${String(new Types.ObjectId())}/terminals/resolve`,
+        headers: auth(playerToken),
+        payload: { hiddenId: 'vault-101' },
+      });
+      expect(res.statusCode).toBe(404);
+    });
+  });
+});

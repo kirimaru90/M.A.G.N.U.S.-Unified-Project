@@ -21,9 +21,11 @@ import { TerminalsService } from './terminals.service';
 import { StateService } from '../state/state.service';
 import { TerminalContentDto } from './dto/terminal-content.dto';
 import { FictionalLoginDto } from './dto/fictional-login.dto';
+import { ResolveTerminalDto } from './dto/resolve-terminal.dto';
 import { MutateStateDto } from '../state/dto/mutation.dto';
 import { StateSchemaPatchDto } from '../state/dto/schema-patch.dto';
 import { JwtOptionalGuard } from '../common/guards/jwt-optional.guard';
+import { JwtRequiredGuard } from '../common/guards/jwt-required.guard';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { CampaignAccessGuard } from '../common/guards/campaign-access.guard';
 import { TerminalAccessGuard } from '../common/guards/terminal-access.guard';
@@ -64,6 +66,33 @@ export class TerminalsController {
   @ApiOperation({ summary: 'Import terminal from JSON (admin)' })
   import(@Param('id') campaignId: string, @Body() dto: TerminalContentDto) {
     return this.terminalsService.create(campaignId, dto);
+  }
+
+  @Post('campaigns/:id/terminals/resolve')
+  @HttpCode(200)
+  @UseGuards(JwtRequiredGuard, CampaignAccessGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Resolve a terminal by hiddenId or terminalId (records an unlock; no payload, no view count)',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      '{ id, title, isPublic, hiddenId?, shareable, status: "added" | "known" }',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Not exactly one of hiddenId / terminalId',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthenticated' })
+  @ApiResponse({ status: 404, description: 'Campaign or terminal not found' })
+  resolve(
+    @Param('id') id: string,
+    @Body() dto: ResolveTerminalDto,
+    @Request() req: { user: AuthenticatedUser },
+  ) {
+    return this.terminalsService.resolve(id, dto, req.user);
   }
 
   @Get('campaigns/:id/terminals/by-hidden-id/:hiddenId')
