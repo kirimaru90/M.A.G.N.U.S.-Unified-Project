@@ -67,6 +67,7 @@
 - [x] 9.2 `src/screens/options.js`: a `SOFTWARE` row with `[ CERCA AGGIORNAMENTI ]` (ported from the Pip-Boy settings update check). No automatic reload on `controllerchange`, since it would lose the stripped deep link and handoff
 - [x] 9.3 `campaign-select.js` and `terminal-list.js`: an `[ Opzioni ]` button in a `.boot-status-actions` row, before the auth action; the terminal list scopes Options to the current campaign
 - [x] 9.4 Tests: new `tests/options-access.spec.ts` (footer buttons in order and opening Options on both screens, update check with no registration reloads, already up to date, every `src/` file listed in the shell). Run `npx playwright test`
+- [x] 9.5 Close the HTTP-cache gap the Pip-Boy already closed (`deploy-cache-busting`): `nginx.conf` serves every path with `Cache-Control: no-cache`, and the `sw.js` install fetches the shell with `{ cache: 'reload' }`, so a new cache version is never filled with a stale `main.js` from the browser HTTP cache
 
 ## 10. Wrap-up
 

@@ -130,14 +130,21 @@ function classify(request) {
   return null; // let the browser handle it (other cross-origin, etc.)
 }
 
+// cache.addAll/cache.add's underlying fetch() can be satisfied by the
+// browser's own HTTP cache, a separate layer from Cache Storage. Forcing
+// { cache: 'reload' } makes every install-time fetch go to the network, so a
+// freshly-versioned cache can never be stocked with a stale response the
+// browser already held for that URL (mirrors apps/pip-boy/sw.js).
+const toNetworkRequest = (url) => new Request(url, { cache: 'reload' });
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then(async (cache) => {
       // Required shell is atomic — only these determine install success.
-      await cache.addAll(REQUIRED_SHELL_URLS);
+      await cache.addAll(REQUIRED_SHELL_URLS.map(toNetworkRequest));
       // Optional assets are best-effort; a failure here does not reject install.
       await Promise.all(
-        OPTIONAL_SHELL_URLS.map((u) => cache.add(u).catch(() => {}))
+        OPTIONAL_SHELL_URLS.map((u) => cache.add(toNetworkRequest(u)).catch(() => {}))
       );
     }).then(() => self.skipWaiting())
   );
