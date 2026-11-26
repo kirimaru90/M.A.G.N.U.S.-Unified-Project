@@ -168,4 +168,23 @@ describe('terminal-form', () => {
       }
     });
   });
+
+  describe('meta.shareable', () => {
+    it('hydrates checked when absent or true, unchecked only for false', () => {
+      expect(toForm(baseContent(), []).get('meta.shareable')?.value).toBe(true);
+      const t = { ...baseContent(), meta: { title: 'T', public: true, shareable: true } } as TerminalContent;
+      expect(toForm(t, []).get('meta.shareable')?.value).toBe(true);
+      const f = { ...baseContent(), meta: { title: 'T', public: true, shareable: false } } as TerminalContent;
+      expect(toForm(f, []).get('meta.shareable')?.value).toBe(false);
+    });
+
+    it('serializes false when unchecked and omits the key when checked', () => {
+      const form = toForm(baseContent(), []);
+      expect((toContent(form.getRawValue()) as { meta: Record<string, unknown> }).meta).not.toHaveProperty('shareable');
+      form.get('meta.shareable')?.setValue(false);
+      const content = toContent(form.getRawValue()) as { meta: Record<string, unknown> };
+      expect(content.meta['shareable']).toBe(false);
+      expect(TerminalContentSchema.parse(content).meta.shareable).toBe(false);
+    });
+  });
 });

@@ -31,6 +31,14 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
           import/export ed è l'unico identificatore mostrato; l'ID tecnico è gestito dall'API.
         </span>
       </div>
+
+      <div class="field">
+        <div class="checkbox-field">
+          <input type="checkbox" formControlName="shareable" id="meta-shareable" />
+          <label for="meta-shareable">Condivisibile</label>
+        </div>
+        <span class="field-hint">Se disattivato, i giocatori non possono condividerlo via QR dal Pip-Boy</span>
+      </div>
     </div>
   `,
   styles: [`

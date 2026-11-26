@@ -170,7 +170,7 @@ describe('TerminalContentSchema optional fields with neutral defaults', () => {
 
   it('regression: a fully-populated file still parses to the same normalized shape', () => {
     const full = {
-      meta: { id: 'srv-9', title: 'Completo', public: true },
+      meta: { id: 'srv-9', title: 'Completo', public: true, shareable: true },
       state: { local: { flag: { type: 'boolean', default: true } }, global: {} },
       login: { users: [{ username: 'alice', password: 'wonderland' }] },
       nodes: { start: { text: 'hi', choices: [] } },
@@ -263,6 +263,28 @@ describe('TerminalContentSchema partial state (inner sides optional with {} defa
       expect(
         result.error.issues.some((issue) => issue.path.join('.').startsWith('state.local')),
       ).toBe(true);
+    }
+  });
+});
+
+describe('MetaSchema shareable', () => {
+  const base = { login: { users: [] }, nodes: { start: { text: 'x' } } };
+
+  it('defaults an omitted shareable to true', () => {
+    const parsed = TerminalContentSchema.parse({ ...base, meta: { title: 'T' } });
+    expect(parsed.meta.shareable).toBe(true);
+  });
+
+  it('keeps an explicit false', () => {
+    const parsed = TerminalContentSchema.parse({ ...base, meta: { title: 'T', shareable: false } });
+    expect(parsed.meta.shareable).toBe(false);
+  });
+
+  it('rejects a non-boolean shareable at meta.shareable', () => {
+    const result = TerminalContentSchema.safeParse({ ...base, meta: { title: 'T', shareable: 'no' } });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path.join('.') === 'meta.shareable')).toBe(true);
     }
   });
 });

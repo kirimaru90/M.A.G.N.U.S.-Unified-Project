@@ -429,6 +429,8 @@ export function toForm(content: TerminalContent, fictionalUsers: FictionalUserCr
       hiddenId: new FormControl(content.meta.hiddenId ?? ''),
       title: new FormControl(content.meta.title),
       public: new FormControl(content.meta.public),
+      // Checked when true or absent; only an explicit false unchecks it.
+      shareable: new FormControl<boolean>(content.meta.shareable !== false),
     }),
     stateLocal: new FormArray<FormGroup>(localVars, [uniqueNamesValidator]),
     stateGlobal: new FormArray<FormGroup>(globalVars, [uniqueNamesValidator]),
@@ -460,6 +462,8 @@ export function toContent(raw: ReturnType<FormGroup['getRawValue']>): unknown {
   };
   const hiddenId = typeof raw.meta.hiddenId === 'string' ? raw.meta.hiddenId.trim() : '';
   if (hiddenId) meta['hiddenId'] = hiddenId;
+  // Like gateOnBoot: emit only the non-default value, so absence keeps meaning "shareable".
+  if (raw.meta.shareable === false) meta['shareable'] = false;
 
   const login: Record<string, unknown> = {
     users: (raw.users as UserRow[]).map((u) => {

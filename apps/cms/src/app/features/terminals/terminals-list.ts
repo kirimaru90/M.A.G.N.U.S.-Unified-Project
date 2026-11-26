@@ -20,6 +20,8 @@ import { CampaignWorkspaceSwitcherComponent } from '../../layout/campaign-worksp
 import { exportTerminal } from './export-terminal';
 import { CreateTerminalDialogComponent } from './create-terminal-dialog';
 import { ImportTerminalDialogComponent } from './import-terminal-dialog';
+import { TerminalQrDialogComponent } from './terminal-qr-dialog';
+import { canHaveQr, QR_DISABLED_HINT, type QrTerminal } from '../../core/terminal/terminal-qr';
 
 @Component({
   selector: 'app-terminals-list',
@@ -34,6 +36,7 @@ import { ImportTerminalDialogComponent } from './import-terminal-dialog';
     CampaignWorkspaceSwitcherComponent,
     CreateTerminalDialogComponent,
     ImportTerminalDialogComponent,
+    TerminalQrDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -113,6 +116,24 @@ import { ImportTerminalDialogComponent } from './import-terminal-dialog';
                         <circle cx="12" cy="12" r="3"/>
                       </svg>
                     </button>
+                    <!-- A disabled button swallows hover, so the tooltip lives on a wrapper. -->
+                    <span class="qr-action" [attr.title]="qrAllowed(terminal) ? 'Codice QR' : qrDisabledHint">
+                      <button
+                        type="button"
+                        class="bo-btn ghost icon"
+                        data-testid="qr-action"
+                        [attr.aria-label]="qrAllowed(terminal) ? 'Codice QR' : qrDisabledHint"
+                        [disabled]="!qrAllowed(terminal)"
+                        (click)="openQr(terminal)"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                        <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>
+                      </svg>
+                      </button>
+                    </span>
                     <button
                       type="button"
                       class="bo-btn ghost icon"
@@ -163,6 +184,13 @@ import { ImportTerminalDialogComponent } from './import-terminal-dialog';
       (created)="onCreated()"
     />
 
+    <app-terminal-qr-dialog
+      [visible]="qrTerminal() !== null"
+      [campaignId]="campaign()?.id ?? ''"
+      [terminal]="qrTerminal()"
+      (closed)="qrTerminal.set(null)"
+    />
+
     <app-import-terminal-dialog
       [visible]="showImport()"
       [campaignId]="campaign()?.id ?? ''"
@@ -182,6 +210,8 @@ export class TerminalsListPage {
 
   protected readonly showCreate = signal(false);
   protected readonly showImport = signal(false);
+  protected readonly qrTerminal = signal<QrTerminal | null>(null);
+  protected readonly qrDisabledHint = QR_DISABLED_HINT;
 
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
@@ -207,6 +237,14 @@ export class TerminalsListPage {
 
   protected onImported(): void {
     this.reload$.next();
+  }
+
+  protected qrAllowed(terminal: TerminalDto): boolean {
+    return canHaveQr(toQrTerminal(terminal));
+  }
+
+  protected openQr(terminal: TerminalDto): void {
+    if (this.qrAllowed(terminal)) this.qrTerminal.set(toQrTerminal(terminal));
   }
 
   protected onExport(terminal: TerminalDto): void {
@@ -235,4 +273,13 @@ export class TerminalsListPage {
       },
     });
   }
+}
+
+function toQrTerminal(terminal: TerminalDto): QrTerminal {
+  return {
+    id: terminal.id,
+    title: terminal.meta.title,
+    isPublic: terminal.meta.public,
+    hiddenId: terminal.meta.hiddenId ?? terminal.hiddenId,
+  };
 }

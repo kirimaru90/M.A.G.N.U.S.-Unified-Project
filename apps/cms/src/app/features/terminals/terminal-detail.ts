@@ -9,11 +9,20 @@ import { TerminalsApiService } from '../../core/terminal/terminals-api.service';
 import { exportTerminal } from './export-terminal';
 import { TerminalEditorComponent } from './editor/terminal-editor';
 import { TerminalStatePanelComponent } from './terminal-state-panel';
+import { TerminalQrDialogComponent } from './terminal-qr-dialog';
+import { canHaveQr, QR_DISABLED_HINT, type QrTerminal } from '../../core/terminal/terminal-qr';
 
 @Component({
   selector: 'app-terminal-detail',
   standalone: true,
-  imports: [RouterLink, Toast, ConfirmDialog, TerminalEditorComponent, TerminalStatePanelComponent],
+  imports: [
+    RouterLink,
+    Toast,
+    ConfirmDialog,
+    TerminalEditorComponent,
+    TerminalStatePanelComponent,
+    TerminalQrDialogComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
   template: `
@@ -40,6 +49,19 @@ import { TerminalStatePanelComponent } from './terminal-state-panel';
             @if (editor()?.dirty()) {
               <span class="bo-pill warn">Modifiche non salvate</span>
             }
+            <!-- A disabled button swallows hover, so the tooltip lives on a wrapper. -->
+            <span [attr.title]="qrTerminal() ? null : qrDisabledHint">
+              <button
+                type="button"
+                class="bo-btn ghost"
+                data-testid="qr-action"
+                [disabled]="!qrTerminal()"
+                [attr.aria-label]="qrTerminal() ? 'Codice QR' : qrDisabledHint"
+                (click)="showQr.set(true)"
+              >
+                QR
+              </button>
+            </span>
             <button type="button" class="bo-btn ghost" (click)="onExport()">
               Esporta
             </button>
@@ -65,6 +87,13 @@ import { TerminalStatePanelComponent } from './terminal-state-panel';
         />
 
         <app-terminal-state-panel [terminalId]="terminalId" [refreshTrigger]="saveVersion()" />
+
+        <app-terminal-qr-dialog
+          [visible]="showQr()"
+          [campaignId]="envelope()?.campaignId ?? ''"
+          [terminal]="qrTerminal()"
+          (closed)="showQr.set(false)"
+        />
       } @else {
         <div class="bo-card" style="text-align: center; color: var(--bo-text-faint); padding: 32px;">
           Caricamento…
@@ -85,7 +114,7 @@ export class TerminalDetailPage {
   protected readonly notFound = signal(false);
   protected readonly saveVersion = signal(0);
 
-  private readonly envelope = toSignal(
+  protected readonly envelope = toSignal(
     this.terminalsApi.getEnvelope(this.terminalId).pipe(
       catchError((err) => {
         if (err?.status === 404) {
@@ -98,6 +127,16 @@ export class TerminalDetailPage {
 
   protected readonly terminal = computed(() => this.envelope()?.content ?? null);
   protected readonly fictionalUsers = computed(() => this.envelope()?.fictionalUsers ?? []);
+
+  protected readonly showQr = signal(false);
+  protected readonly qrDisabledHint = QR_DISABLED_HINT;
+  /** The saved terminal as the QR sees it; null when it cannot have one (private, no hidden id). */
+  protected readonly qrTerminal = computed<QrTerminal | null>(() => {
+    const t = this.terminal();
+    if (!t) return null;
+    const q = { id: this.terminalId, title: t.meta.title, isPublic: t.meta.public === true, hiddenId: t.meta.hiddenId };
+    return canHaveQr(q) ? q : null;
+  });
 
   protected onExport(): void {
     exportTerminal(this.terminalsApi, this.messageService, this.terminalId);

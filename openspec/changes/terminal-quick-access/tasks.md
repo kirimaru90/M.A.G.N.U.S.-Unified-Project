@@ -48,12 +48,12 @@
 
 ## 7. CMS — `shareable` and QR
 
-- [ ] 7.1 `src/app/domain/terminal-schema.ts`: `shareable: z.boolean().optional().default(true)`; update `terminal.types.ts` and the summary type with `shareable`
-- [ ] 7.2 `editor/metadata-section.ts`: the **Condivisibile** checkbox with its hint, bound to `meta.shareable`
-- [ ] 7.3 Add the npm `qrcode` dependency (and `@types/qrcode`); terminal origin config (`cms.` → `terminal.` with an override)
-- [ ] 7.4 New `features/terminals/terminal-qr-dialog.ts`: URL composition, the SVG preview, the SVG and PNG downloads (slug of the title), print
-- [ ] 7.5 The QR action on the terminals list row and on the detail page header; disabled with a tooltip for a private terminal without a `hiddenId`
-- [ ] 7.6 Tests: Vitest specs for the schema default/rejection, the metadata section round-trip, the dialog (public/hidden URL, download filenames, rendered SVG non-empty), the action disabled state. Run `npx ng test --include <each touched spec>`
+- [x] 7.1 `src/app/domain/terminal-schema.ts`: `shareable: z.boolean().optional().default(true)`; update `terminal.types.ts` and the summary type with `shareable`
+- [x] 7.2 `editor/metadata-section.ts`: the **Condivisibile** checkbox with its hint, bound to `meta.shareable`
+- [x] 7.3 Add the npm `qrcode` dependency (and `@types/qrcode`); terminal origin config (`cms.` → `terminal.` with an override)
+- [x] 7.4 New `features/terminals/terminal-qr-dialog.ts`: URL composition, the SVG preview, the SVG and PNG downloads (slug of the title), print
+- [x] 7.5 The QR action on the terminals list row and on the detail page header; disabled with a tooltip for a private terminal without a `hiddenId`
+- [x] 7.6 Tests: Vitest specs for the schema default/rejection, the metadata section round-trip, the dialog (public/hidden URL, download filenames, rendered SVG non-empty), the action disabled state. Run `npx ng test --include <each touched spec>`
 
 ## 8. Android spike (manual)
 

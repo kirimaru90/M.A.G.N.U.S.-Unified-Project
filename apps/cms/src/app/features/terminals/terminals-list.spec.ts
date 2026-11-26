@@ -70,4 +70,28 @@ describe('TerminalsListPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Guida');
     expect(fixture.nativeElement.querySelector('p-table')).toBeTruthy();
   });
+
+  it('disables the QR action, with the hint, for a private terminal without a hidden id', () => {
+    const priv = { ...TERMINAL, id: 't2', meta: { title: 'Privato', public: false } } as unknown as TerminalDto;
+    const fixture = setup(CAMPAIGN, [priv]);
+    const btn = fixture.nativeElement.querySelector('[data-testid="qr-action"]') as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.closest('[title]')?.getAttribute('title')).toBe('Imposta un ID nascosto per generare il QR');
+  });
+
+  it('enables the QR action for a non-shareable private terminal with a hidden id', () => {
+    const hidden = {
+      ...TERMINAL,
+      id: 't3',
+      meta: { title: 'Diario', public: false, hiddenId: 'diario', shareable: false },
+    } as unknown as TerminalDto;
+    const fixture = setup(CAMPAIGN, [hidden]);
+    const btn = fixture.nativeElement.querySelector('[data-testid="qr-action"]') as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    btn.click();
+    fixture.detectChanges();
+    const dialog = fixture.debugElement.query((d) => d.name === 'app-terminal-qr-dialog');
+    expect(dialog.componentInstance.terminal).toEqual({ id: 't3', title: 'Diario', isPublic: false, hiddenId: 'diario' });
+    expect(dialog.componentInstance.visible).toBe(true);
+  });
 });

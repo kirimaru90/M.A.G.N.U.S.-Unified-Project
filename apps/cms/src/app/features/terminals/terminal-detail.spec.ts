@@ -78,4 +78,26 @@ describe('TerminalDetailPage', () => {
     // editor's metadata section (labelled "Pubblico").
     expect(fixture.nativeElement.textContent).not.toContain('Visibilità');
   });
+
+  it('the header QR action opens the dialog for a public terminal', () => {
+    const btn = fixture.nativeElement.querySelector('[data-testid="qr-action"]') as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    btn.click();
+    fixture.detectChanges();
+    const dialog = fixture.debugElement.query((d) => d.name === 'app-terminal-qr-dialog');
+    expect(dialog.componentInstance.visible).toBe(true);
+    expect(dialog.componentInstance.campaignId).toBe('c1');
+    expect(dialog.componentInstance.terminal).toEqual({ id: 't1', title: 'guida', isPublic: true, hiddenId: undefined });
+  });
+
+  it('the header QR action is disabled, with the hint, for a private terminal without a hidden id', async () => {
+    const priv = baseEnvelope();
+    priv.content.meta = { title: 'guida', public: false };
+    getEnvelopeSpy.mockReturnValue(of(priv));
+    const f = TestBed.createComponent(TerminalDetailPage);
+    f.detectChanges();
+    const btn = f.nativeElement.querySelector('[data-testid="qr-action"]') as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.closest('[title]')?.getAttribute('title')).toBe('Imposta un ID nascosto per generare il QR');
+  });
 });

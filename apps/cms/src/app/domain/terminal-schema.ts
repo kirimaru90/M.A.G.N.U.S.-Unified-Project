@@ -14,6 +14,9 @@ export const MetaSchema = z.object({
   // Optional and server-aligned: an absent `public` means a hidden terminal, matching the
   // API, which normalizes `meta.public` to `false` when omitted.
   public: z.boolean().default(false),
+  // Whether players may share the terminal as a QR code from the Pip-Boy. Optional and
+  // server-aligned: absent means shareable. The CMS's own QR action ignores it (the GM decides).
+  shareable: z.boolean().optional().default(true),
 });
 
 // ── State variables ───────────────────────────────────────────────────────────
@@ -178,8 +181,13 @@ export const TerminalContentSchema = z.object({
 
 // ── Derived TypeScript types ──────────────────────────────────────────────────
 
-export type TerminalContent = z.infer<typeof TerminalContentSchema>;
-export type TerminalMeta = z.infer<typeof MetaSchema>;
+// `shareable` is typed optional even though parsing defaults it to `true`: content read
+// straight from the API (not re-parsed) omits it when the author did, and every reader
+// treats only an explicit `false` as "not shareable".
+export type TerminalMeta = Omit<z.infer<typeof MetaSchema>, 'shareable'> & { shareable?: boolean };
+export type TerminalContent = Omit<z.infer<typeof TerminalContentSchema>, 'meta'> & {
+  meta: TerminalMeta;
+};
 export type StateDeclaration = z.infer<typeof StateDeclarationSchema>;
 export type LoginBlock = z.infer<typeof LoginBlockSchema>;
 export type TerminalNode = z.infer<typeof TerminalNodeSchema>;

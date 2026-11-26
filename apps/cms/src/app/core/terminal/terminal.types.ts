@@ -21,6 +21,10 @@ export interface TerminalListItem {
   campaignId: string;
   title: string;
   isPublic: boolean;
+  /** Present only when the terminal has a hidden id. */
+  hiddenId?: string;
+  /** `meta.shareable`, reported `true` when absent. */
+  shareable?: boolean;
   viewCount?: number;
   createdAt: string;
   updatedAt?: string;
@@ -51,7 +55,14 @@ export function toTerminalDto(item: TerminalListItem): TerminalDto {
   return {
     id: item.id,
     campaignId: item.campaignId,
-    meta: { id: item.id, title: item.title, public: item.isPublic },
+    ...(item.hiddenId ? { hiddenId: item.hiddenId } : {}),
+    meta: {
+      id: item.id,
+      title: item.title,
+      public: item.isPublic,
+      shareable: item.shareable !== false,
+      ...(item.hiddenId ? { hiddenId: item.hiddenId } : {}),
+    },
     views: item.viewCount,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
