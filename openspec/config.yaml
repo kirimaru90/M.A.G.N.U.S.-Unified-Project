@@ -12,6 +12,9 @@ context: |
   campaigns, terminals (a JSON node/choice graph, "olonastri"), users, auth, and the
   game state engine.
 
+  LLM authoring guides for importable content (codex, map places, terminals) live in
+  reference/llm-guides/. A change to an importer or content schema updates its guide.
+
   emulator app specifics: Vanilla HTML5 / CSS3 / JavaScript with no build step, marked.js
   via CDN, served by Docker + nginx. Italian UI, docs, and example content. No backend, no
   framework, no transpilation — pure static files. Manifest-driven JSON content loaded at

@@ -212,8 +212,9 @@ API rejects non-admin writes to them anyway.
 - `scripts/radio-mixdown` — a standalone Python/`uv` tool that welds an opening/mid/closing
   clip trio into a single in-universe old-timey radio recap (bandpass, mono downmix,
   compression, hiss, crackle, saturation), with a Gradio playground for tuning presets.
-- `reference/` — authoring guides for the AI agents that write terminal content and import
-  map locations, plus the game manual.
+- [`reference/llm-guides/`](./reference/llm-guides/README.md) — authoring guides for the LLMs
+  that write importable content: codex entries, map places, and terminals.
+- `reference/` — the game manual and other reference material.
 
 ---
 
@@ -306,7 +307,8 @@ apps/
 deploy/           Caddy snippet, runbook, smoke test
 docs/screenshots/ the images in this README
 openspec/         specs/, changes/, config.yaml — the spec-driven workflow
-reference/        authoring guides for terminal content and map imports, game manual
+reference/        game manual and reference material
+  llm-guides/     LLM authoring guides for codex, map and terminal imports
 scripts/
   radio-mixdown/  standalone Python tool for in-universe radio recaps
 docker-compose.yml, start.sh, deploy.sh, URLS.md

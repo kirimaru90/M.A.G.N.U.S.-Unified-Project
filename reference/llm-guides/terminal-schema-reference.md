@@ -5,14 +5,14 @@ terminal — the JSON "tape" of nodes, choices, state and branching — *without
 engine code*. This is the authoritative reference for the **content schema** and the
 **visual style** that content must be written for.
 
-> **Do not trust `docs/specs.md` or `docs/project.md` for the content schema.** They
+> **Do not trust `apps/terminal/docs/specs.md` or `apps/terminal/docs/project.md` for the content schema.** They
 > describe a legacy single-file engine (`index.html` + `dati/manifest.json`, choices
 > keyed by `next`). The live engine keys choices by **`target`**, drives state through a
 > backend API, and resolves variants/conditions. This document reflects the code in
-> `src/` and the `emulator-*` / `cms-*` OpenSpec capabilities. When in doubt, the code in
-> [`src/engine/node-resolver.js`](../src/engine/node-resolver.js),
-> [`src/state/conditions.js`](../src/state/conditions.js) and
-> [`src/engine/components/input.js`](../src/engine/components/input.js) is the source of truth.
+> `apps/terminal/src/` and the `emulator-*` / `cms-*` OpenSpec capabilities. When in doubt, the code in
+> [`apps/terminal/src/engine/node-resolver.js`](../../apps/terminal/src/engine/node-resolver.js),
+> [`apps/terminal/src/state/conditions.js`](../../apps/terminal/src/state/conditions.js) and
+> [`apps/terminal/src/engine/components/input.js`](../../apps/terminal/src/engine/components/input.js) is the source of truth.
 
 ---
 
@@ -75,7 +75,7 @@ The file you produce and import is the **content object itself** — up to four 
 
 **Only `meta` and `nodes` are required; `state` and `login` are optional.** The importer
 validates against `TerminalContentSchema`
-([`apps/cms/src/app/domain/terminal-schema.ts`](../../cms/src/app/domain/terminal-schema.ts)),
+([`apps/cms/src/app/domain/terminal-schema.ts`](../../apps/cms/src/app/domain/terminal-schema.ts)),
 which matches the API: an omitted `state` / `login` is filled with a neutral default rather
 than rejected.
 
@@ -626,12 +626,12 @@ What this demonstrates:
 
 | Concern | File / spec |
 |---|---|
-| Variant resolution & mutation dispatch | [`src/engine/node-resolver.js`](../src/engine/node-resolver.js) |
-| Condition evaluation | [`src/state/conditions.js`](../src/state/conditions.js) |
-| State store & scope refresh | [`src/state/store.js`](../src/state/store.js) |
-| Node rendering / choices / timing | [`src/screens/terminal.js`](../src/screens/terminal.js) |
-| Input component | [`src/engine/components/input.js`](../src/engine/components/input.js) |
-| Boot / login / campaign flow | [`src/main.js`](../src/main.js) |
-| Visual style tokens & CRT effects | [`src/styles/terminal.css`](../src/styles/terminal.css) |
+| Variant resolution & mutation dispatch | [`apps/terminal/src/engine/node-resolver.js`](../../apps/terminal/src/engine/node-resolver.js) |
+| Condition evaluation | [`apps/terminal/src/state/conditions.js`](../../apps/terminal/src/state/conditions.js) |
+| State store & scope refresh | [`apps/terminal/src/state/store.js`](../../apps/terminal/src/state/store.js) |
+| Node rendering / choices / timing | [`apps/terminal/src/screens/terminal.js`](../../apps/terminal/src/screens/terminal.js) |
+| Input component | [`apps/terminal/src/engine/components/input.js`](../../apps/terminal/src/engine/components/input.js) |
+| Boot / login / campaign flow | [`apps/terminal/src/main.js`](../../apps/terminal/src/main.js) |
+| Visual style tokens & CRT effects | [`apps/terminal/src/styles/terminal.css`](../../apps/terminal/src/styles/terminal.css) |
 | Authoring surface (CMS) & schema rules | `openspec/specs/cms-terminal-*` |
 | Runtime contracts (mutations, variants, login) | `openspec/specs/emulator-*` |

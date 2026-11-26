@@ -140,6 +140,12 @@ The **only** accepted values are:
 ### `icon` — optional string
 - Overrides the type's default icon. Omit unless you have a specific reason.
 
+### `codexEntryId` — optional string
+- The `id` of a codex entry, which adds a link from this place to that entry. Kept as written
+  when it is a non-empty string, and never checked: an id that matches no entry the player can
+  see simply shows no link. See
+  [codex-import-authoring-guide.md](./codex-import-authoring-guide.md#5-linking-to-the-map).
+
 ### `slug` — optional but strongly recommended
 - If present: a stable, lowercase, hyphenated id (`vault-15`, `mercato-hub`).
 - If absent: the importer derives one from `name` (`Città` → `citta`, accents stripped).
