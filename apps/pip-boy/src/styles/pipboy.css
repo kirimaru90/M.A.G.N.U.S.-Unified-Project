@@ -2193,6 +2193,8 @@ button.pb-consumable-name:hover { text-shadow: 0 0 6px var(--phosphor); }
 
 /* ── Terminal access popups (⌨ TERMINALI, result, share, scanner) ── */
 
+.pb-term-panel { display: flex; flex-direction: column; gap: 8px; }
+.pb-term-search { width: 100%; box-sizing: border-box; }
 .pb-term-list { display: flex; flex-direction: column; gap: 4px; }
 .pb-term-row { display: flex; gap: 4px; align-items: stretch; }
 .pb-term-open,

@@ -101,6 +101,14 @@ Left to right: `⚙`, grille, `⌨`, `✎`. The grille gives up width; the 56 px
 
 The API (`MetaDto`, `@IsOptional() @IsBoolean()`) and the CMS schema (`z.boolean().optional().default(true)`) accept the field. The summary always reports `shareable` (`true` when absent). No migration is needed. Export and import carry it because it is just part of `meta`.
 
+### D9. One known-terminals panel, in the popup and in INFO › Terminali
+
+`engine/terminal-access/panel.js` renders the filter, `+ AGGIUNGI TERMINALE` and the list into any container. The `⌨` popup mounts it in its body, and the new first `INFO` subtab (`tabs/terminals.js`) mounts it inline. The knob keeps opening the popup on the sheet too, so the `pipboy-terminal-chrome` lit-state rule is unchanged and the dossier, which has no sheet, keeps its access. Making the knob jump to the subtab instead was rejected: the knob would behave differently per screen, and its lit state would need a second meaning.
+
+- **Filter**: the codex pattern. It matches titles after accent folding, repaints only the rows so the input keeps focus, and is never auto-focused, so the keyboard does not open on a phone. It does not match `hiddenId`, so it is not confused with the name lookup. The personal row is pinned and not filtered. In the subtab the query lives in a `WeakMap` keyed by the character, as the codex state does.
+- **Add popup**: the name input and the scanner move into `AGGIUNGI ARCHIVIO`, opened by `+ AGGIUNGI TERMINALE`. A found archive closes it, so the result popup sits over the list. A miss leaves it open with the typed text. An `added` result fires `pb:terminals-changed` on `document`; every mounted panel re-fetches, and a panel that has left the DOM removes its own listener.
+- **Cost**: INFO now lands on Terminali, so the first visit to INFO fetches the terminal list. Offline, the subtab shows the list error state.
+
 ## Risks / Trade-offs
 
 - **[Android opens a Custom Tab inside the Pip-Boy instead of the installed terminal app]** → It still works: the Custom Tab shares Chrome's storage with the terminal WebAPK, so the handoff and the later session behave the same. The spike (task group 8) records actual behaviour on real devices. If behaviour is poor, a follow-up can explore `launch_handler` or a "copy link" fallback.

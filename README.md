@@ -211,8 +211,9 @@ API rejects non-admin writes to them anyway.
   of detail, breadcrumb of the current zone, search, fullscreen, and a capped tile cache.
 - **Terminal access** — the `⌨` bezel knob opens `TERMINALI`: the player's personal sheet and
   every terminal they know in the current campaign, one tap away in the emulator, already
-  logged in as the same user. Hidden archives unlock by typed name or by scanning a QR
-  (`◎ SCANSIONA QR`); `◈` shows a terminal's QR so players can pass it on.
+  logged in as the same user. The same list is the first `INFO` subtab (`Terminali`), with a
+  `cerca…` filter. `+ AGGIUNGI TERMINALE` unlocks hidden archives by typed name or by
+  scanning a QR (`◎ SCANSIONA QR`); `◈` shows a terminal's QR so players can pass it on.
 
 ### Extras
 

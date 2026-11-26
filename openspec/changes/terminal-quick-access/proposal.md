@@ -4,7 +4,8 @@ At the table, reaching a RobCo terminal is slow. A player has to leave the Pip-B
 
 ## What Changes
 
-- **Pip-Boy `⌨` bezel knob** opens a `TERMINALI` popup. The popup lists the player's personal sheet (`SCHEDA PERSONALE`) and every terminal the player can see in the current campaign (public, plus hidden ones already unlocked). It also offers a hidden-archive name input and a `◎ SCANSIONA QR` camera scanner (vendored `jsQR`).
+- **Pip-Boy `⌨` bezel knob** opens a `TERMINALI` popup. The popup lists the player's personal sheet (`SCHEDA PERSONALE`) and every terminal the player can see in the current campaign (public, plus hidden ones already unlocked). A `cerca…` filter narrows the list by title, as in the codex. A `+ AGGIUNGI TERMINALE` button opens the hidden-archive name input and a `◎ SCANSIONA QR` camera scanner (vendored `jsQR`).
+- **INFO › Terminali**: the same panel is also the first `INFO` subtab of the sheet, ahead of Codex, Quest and Note.
 - **One result popup** for both a typed name and a scanned QR: `ARCHIVIO AGGIUNTO` / `ARCHIVIO GIÀ NOTO` / `ARCHIVIO NON TROVATO` / `ALTRA CAMPAGNA` / `QR NON VALIDO` / `COLLEGAMENTO FALLITO`. When the archive is found, the popup offers `▸ APRI ORA` and `✕ PIÙ TARDI`. All popups reuse the existing `.pb-popup` style.
 - **Sharing from the Pip-Boy**: every visible terminal except the personal sheet has a `◈` control that opens a popup showing a QR code for it. The QR is drawn by a vendored encoder, unless the terminal's author has disabled sharing.
 - **New API `POST /campaigns/:id/terminals/resolve`**: a lightweight lookup by `hiddenId` or by `terminalId`. It records the unlock and reports `added` or `known`. It returns **no** playback payload, does **not** increment `viewCount`, and does **not** write `lastCampaignId`.
@@ -28,6 +29,8 @@ At the table, reaching a RobCo terminal is slow. A player has to leave the Pip-B
 - `emulator-pwa-installability`: every `src/` module is in the versioned shell cache (a stale module from the content cache could break the first boot after a deploy), and the worker honours a `SKIP_WAITING` message.
 - `emulator-terminal-configuration`: Options opens from an `[ Opzioni ]` footer button as well as the `o` key, and gains a `[ CERCA AGGIORNAMENTI ]` update check.
 - `emulator-real-user-auth`: the status footer action row holds `[ Opzioni ]` beside the auth action.
+- `pipboy-sheet-navigation`: `INFO` gains a first subtab, `Terminali`, which also enters the flattened traversal order.
+- `pipboy-character-sheet`: `INFO › Note` becomes the fourth `INFO` subtab.
 - `pipboy-terminal-chrome`: the bottom bezel gains a third knob (`⌨`); the glyph vocabulary gains `⌨ ◈ ◎`; the lit-state rules cover three knobs.
 - `cms-terminal-content-schema`: `meta.shareable` becomes an optional boolean that defaults to `true`.
 - `cms-terminal-metadata-state-users-editor`: the metadata section gains a **Condivisibile** checkbox.
@@ -36,7 +39,7 @@ At the table, reaching a RobCo terminal is slow. A player has to leave the Pip-B
 
 - **apps/api**: `auth` module (new handoff collection with a TTL index, two routes), `terminals` module (resolve route and service method, `MetaDto.shareable`, `shareable` on the summary).
 - **apps/terminal**: `src/main.js` boot sequence, `src/api/session.js` (adopt a redeemed token), `sw.js` (navigation lookup ignores the query string, every module in the shell list, `SKIP_WAITING`), `src/screens/options.js` (update check), the campaign-select and terminal-list footers (`[ Opzioni ]`). No `index.html` change is required.
-- **apps/pip-boy**: `index.html` (third knob), new `src/engine/terminal-access` modules, vendored `src/vendor/jsqr/` and a QR encoder, `sw.js` shell list, a terminal-origin setting in `src/api/config.js`.
+- **apps/pip-boy**: `index.html` (third knob), new `src/engine/terminal-access` modules (the shared panel and the add popup among them), the `INFO › Terminali` subtab (`src/tabs/terminals.js`, `src/screens/sheet.js`), vendored `src/vendor/jsqr/` and a QR encoder, `sw.js` shell list, a terminal-origin setting in `src/api/config.js`.
 - **apps/cms**: terminals list and detail actions, a new QR dialog, the metadata section, the domain schema, and the new npm dependency `qrcode`.
 - **Content-creator workflow**: authors gain one optional JSON field, `"meta": { "title": "Registro del Sovrintendente", "hiddenId": "vault-101", "shareable": false }`. Existing olonastri keep working unchanged (absent means shareable). A hidden archive's QR effectively hands out its `hiddenId`, so authors use `shareable: false` for archives that must stay a personal discovery.
 - **Security**: tokens never appear in a URL. Only a 60-second, single-use, hashed-at-rest code travels in the fragment, which the browser does not send to the server and the emulator strips immediately.

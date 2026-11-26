@@ -17,12 +17,30 @@ The `⌨` bezel knob (per `pipboy-terminal-chrome`) SHALL be active on every scr
 - **THEN** the share popup closes and the `TERMINALI` popup remains open
 
 ### Requirement: Known-terminals list
-The popup SHALL list, in order:
+The popup body SHALL be the known-terminals panel, the same panel the `INFO › Terminali` subtab renders. From top to bottom it SHALL contain a filter input with placeholder `cerca…`, a dashed `+ AGGIUNGI TERMINALE` button (see `Adding a terminal`), and the list. The panel SHALL NOT itself show the hidden-name input or the scanner.
+
+The list SHALL contain, in order:
 
 1. On the sheet screen only, and only when the viewer is the character's owner or an admin: a `▸ SCHEDA PERSONALE · <NOME>` row for the current character, with no share control.
 2. Every terminal returned by `GET /campaigns/<campaignId>/terminals` for the current campaign, labelled `▸ <title>`. Non-public entries carry a `◉` marker.
 
-Each terminal row SHALL carry a `◈` share control unless `shareable === false`, or the terminal is non-public with no `hiddenId`. Tapping a row (outside `◈`) SHALL open the emulator for it (see `Opening the emulator with a login handoff`) without calling `resolve`. A list request failure SHALL show an Italian terminal-voiced error in the popup body while keeping the name input and scanner available. An empty list SHALL show `NESSUN ARCHIVIO NOTO`.
+Each terminal row SHALL carry a `◈` share control unless `shareable === false`, or the terminal is non-public with no `hiddenId`. Tapping a row (outside `◈`) SHALL open the emulator for it (see `Opening the emulator with a login handoff`) without calling `resolve`. A list request failure SHALL show an Italian terminal-voiced error in the panel while keeping `+ AGGIUNGI TERMINALE` available. An empty list SHALL show `NESSUN ARCHIVIO NOTO`.
+
+Typing in the filter SHALL narrow the terminal rows to those whose title contains the text, ignoring case and accents, the same matching as the codex search. Typing SHALL repaint only the rows, so the input keeps focus. The personal row SHALL stay pinned first and SHALL NOT be filtered. When terminals exist but none match, the list SHALL show `NESSUN RISULTATO`. The filter SHALL NOT be focused automatically.
+
+#### Scenario: Filter narrows the list
+- **GIVEN** the list holds "Bollettino", "Registro" and "Diário Privato"
+- **WHEN** the user types `DIARIO` in the filter
+- **THEN** only the "Diário Privato" row remains and the filter keeps focus
+
+#### Scenario: Filter with no match
+- **WHEN** the filter text matches no terminal title
+- **THEN** no terminal row renders and the list shows `NESSUN RISULTATO`
+
+#### Scenario: Personal row ignores the filter
+- **GIVEN** the owner opens the panel on their sheet
+- **WHEN** they type `bollettino`
+- **THEN** the `SCHEDA PERSONALE` row stays first, followed by "Bollettino" only
 
 #### Scenario: List shows visible terminals with markers
 - **GIVEN** the campaign list returns a public terminal "Bollettino" and an unlocked non-public terminal "Registro" with `hiddenId`
@@ -41,8 +59,23 @@ Each terminal row SHALL carry a `◈` share control unless `shareable === false`
 - **WHEN** a listed terminal has `shareable == false`
 - **THEN** its row has no `◈`
 
+### Requirement: Adding a terminal
+`+ AGGIUNGI TERMINALE` SHALL open an `AGGIUNGI ARCHIVIO` popup in the shared popup shell, stacked over the panel's own popup or screen. It SHALL contain the hidden-name input (see `Hidden archive lookup by name`) and `◎ SCANSIONA QR` (see `QR scanner`). When a lookup from it resolves (`added` or `known`), the add popup SHALL close before the result popup opens, so the result sits over the list. Every other outcome SHALL open the result popup on top of the add popup, which stays open with the typed text so the user can correct it. Android back and `✕` SHALL close only the add popup. When a lookup adds an archive, every mounted known-terminals panel SHALL refresh its list.
+
+#### Scenario: Add button reveals the input and scanner
+- **WHEN** the user taps `+ AGGIUNGI TERMINALE`
+- **THEN** an `AGGIUNGI ARCHIVIO` popup shows the `NOME ARCHIVIO` input and `◎ SCANSIONA QR`
+
+#### Scenario: A found archive closes the add popup
+- **WHEN** a typed name resolves with `status: "added"`
+- **THEN** the add popup closes and the result popup opens over the refreshed list
+
+#### Scenario: A miss keeps the add popup
+- **WHEN** a typed name resolves with 404 and the user taps `✕ CHIUDI`
+- **THEN** the add popup is still open with the typed name
+
 ### Requirement: Hidden archive lookup by name
-The popup SHALL contain a text input with placeholder `NOME ARCHIVIO` and a `▸` submit control. Submitting a trimmed non-empty value SHALL call `POST /campaigns/<campaignId>/terminals/resolve { hiddenId }` and open the result popup with the outcome. An empty value SHALL show `ARCHIVIO NON TROVATO` in the result popup without any request.
+The add popup SHALL contain a text input with placeholder `NOME ARCHIVIO` and a `▸` submit control. Submitting a trimmed non-empty value SHALL call `POST /campaigns/<campaignId>/terminals/resolve { hiddenId }` and open the result popup with the outcome. An empty value SHALL show `ARCHIVIO NON TROVATO` in the result popup without any request.
 
 #### Scenario: Typed name unlocks an archive
 - **WHEN** the user submits `vault-101` and resolve returns `status: "added"`
@@ -54,7 +87,7 @@ The popup SHALL contain a text input with placeholder `NOME ARCHIVIO` and a `▸
 - **THEN** the result popup shows `ARCHIVIO GIÀ NOTO` with `▸ APRI ORA` and `✕ PIÙ TARDI`
 
 ### Requirement: QR scanner
-The popup SHALL offer `◎ SCANSIONA QR`, which opens a scanner popup in the same popup shell, showing the rear camera stream (`getUserMedia` with `facingMode: "environment"`) inside the screen frame. Frames SHALL be decoded with the vendored `jsQR` (always shipped, loaded on first use, precached by the service worker), allowing inverted codes. On the first successful decode the scanner SHALL stop every media track, close, and process the text:
+The add popup SHALL offer `◎ SCANSIONA QR`, which opens a scanner popup in the same popup shell, showing the rear camera stream (`getUserMedia` with `facingMode: "environment"`) inside the screen frame. Frames SHALL be decoded with the vendored `jsQR` (always shipped, loaded on first use, precached by the service worker), allowing inverted codes. On the first successful decode the scanner SHALL stop every media track, close, and process the text:
 
 - The text SHALL parse as a URL whose origin equals the configured terminal origin and which carries `c` and either `t` or `h`. Otherwise the outcome is `QR NON VALIDO`.
 - If `c` differs from the current campaign id, the outcome is `ALTRA CAMPAGNA`.
@@ -131,3 +164,19 @@ Activating `◈` on a row SHALL open a share popup in the shared popup shell, ti
 #### Scenario: Public terminal QR carries its id
 - **WHEN** the user shares the public terminal P in campaign C
 - **THEN** the QR decodes to `<terminalOrigin>/?c=C&t=P`
+
+### Requirement: INFO › Terminali subtab
+The sheet SHALL host the known-terminals panel as the `INFO › Terminali` subtab, the first `INFO` subtab (per `pipboy-sheet-navigation`). It SHALL render the same panel as the `TERMINALI` popup for the sheet's campaign and character, with the same personal-row rule, filter, `+ AGGIUNGI TERMINALE`, row opening and `◈` sharing. The list SHALL be fetched on each render of the subtab. The filter text SHALL survive tab switches for the life of the sheet. The `⌨` knob SHALL keep opening the `TERMINALI` popup on the sheet as well.
+
+#### Scenario: INFO lands on Terminali
+- **WHEN** the owner selects `INFO` for the first time on a sheet
+- **THEN** `Terminali` is the active subtab and the panel shows the personal row first, then the campaign's terminals
+
+#### Scenario: Filter survives a tab switch
+- **GIVEN** the user typed `regis` in the Terminali filter
+- **WHEN** they switch to `STATS` and back to `INFO › Terminali`
+- **THEN** the filter still reads `regis` and the list is still narrowed
+
+#### Scenario: Adding from the subtab refreshes it
+- **WHEN** a lookup from the subtab's add popup returns `status: "added"` and the user taps `✕ PIÙ TARDI`
+- **THEN** the subtab's list shows the added terminal

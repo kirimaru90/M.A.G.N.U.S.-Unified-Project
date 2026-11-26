@@ -55,7 +55,7 @@ const codexWrite = (page: Page, method: string) =>
   page.waitForRequest((r) => r.method() === method && /\/characters\/char-1\/codex/.test(r.url()));
 
 test.describe('list', () => {
-  test('INFO lands on Codex and shows only non-empty categories, collapsed', async ({ page }) => {
+  test('Codex shows only non-empty categories, collapsed', async ({ page }) => {
     await openCodex(page, { codex: [DIAMOND, GOODNEIGHBOR, RAILROAD] });
     await expect(page.locator('.pb-subtab.active')).toHaveText('Codex');
     await expect(heads(page)).toHaveText([/▸ LUOGHI \(2\)/, /▸ FAZIONI \(1\)/]);

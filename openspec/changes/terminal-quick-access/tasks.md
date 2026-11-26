@@ -76,3 +76,10 @@
 - [x] 10.3 `apps/pip-boy`: `npx playwright test`. All green
 - [x] 10.4 `apps/cms`: `npm test`. All green, ≥ 70% line coverage
 - [x] 10.5 Update `URLS.md` with the deep-link format and `README.md` with a short note on the Pip-Boy terminal access and the CMS QR codes
+
+## 11. Pip-Boy — terminal filter, add button and INFO › Terminali
+
+- [x] 11.1 `src/engine/terminal-access/panel.js`: the shared known-terminals panel (`cerca…` filter with accent folding, rows repainted without losing focus, personal row pinned and unfiltered, `NESSUN RISULTATO`, `+ AGGIUNGI TERMINALE`, `pb:terminals-changed` refresh)
+- [x] 11.2 `src/engine/terminal-access/add-popup.js`: the `AGGIUNGI ARCHIVIO` popup with the name input and `◎ SCANSIONA QR`; it closes on `added`/`known` and stays open on any other outcome. `popup.js` now only mounts the panel
+- [x] 11.3 `src/tabs/terminals.js` and `src/screens/sheet.js`: `INFO › Terminali` as the first INFO subtab, with the filter kept per sheet; add the new modules to the `sw.js` shell list
+- [x] 11.4 Tests: extend `tests/terminal-access.spec.ts` (filter, no results, pinned personal row, the add popup and back, a found archive closing it, a miss keeping it, the subtab landing, opening and filter persistence, adding from the subtab); update `tests/two-level-nav.spec.ts` for the four INFO subtabs and the traversal order. Run `npx playwright test` (570 passed)

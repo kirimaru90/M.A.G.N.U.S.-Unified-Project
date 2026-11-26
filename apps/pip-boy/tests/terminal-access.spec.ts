@@ -2,7 +2,7 @@ import { test as base, expect, chromium, type Page, type BrowserContext } from '
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stubEnvironment, login, openSheet, makeCharacter } from './fixtures';
+import { stubEnvironment, login, openSheet, makeCharacter, gotoTab } from './fixtures';
 
 // `camera(file)` gives a page in a dedicated Chromium whose fake camera shows
 // `file`: launch flags cannot change per describe block, so each camera test
@@ -96,10 +96,24 @@ async function openPopup(page: Page) {
 const row = (page: Page, title: string) =>
   page.locator('#pb-terminals-popup .pb-term-row', { has: page.locator('.pb-term-open', { hasText: title }) });
 
-async function typeName(page: Page, name: string) {
-  await page.locator('#pb-terminals-popup [data-name]').fill(name);
-  await page.locator('#pb-terminals-popup [data-name-form] button[type=submit]').click();
+// The name input and the scanner live behind `+ AGGIUNGI TERMINALE`.
+async function openAdd(page: Page) {
+  await page.locator('#pb-terminals-popup [data-term-add]').click();
+  await expect(page.locator('#pb-term-add-popup')).toBeVisible();
 }
+
+async function openScan(page: Page) {
+  await openAdd(page);
+  await page.locator('#pb-term-add-popup [data-scan]').click();
+}
+
+async function typeName(page: Page, name: string) {
+  await openAdd(page);
+  await page.locator('#pb-term-add-popup [data-name]').fill(name);
+  await page.locator('#pb-term-add-popup [data-name-form] button[type=submit]').click();
+}
+
+const filter = (page: Page, text: string) => page.locator('#pb-terminals-popup [data-term-search]').fill(text);
 
 async function capturePopup(context: BrowserContext, action: () => Promise<void>) {
   const [popup] = await Promise.all([context.waitForEvent('page'), action()]);
@@ -124,8 +138,49 @@ test.describe('TERMINALI popup', () => {
     await expect(row(page, 'Registro').locator('[data-share]')).toHaveCount(1);
     // shareable: false hides ◈
     await expect(row(page, 'Diario Privato').locator('[data-share]')).toHaveCount(0);
-    await expect(page.locator('#pb-terminals-popup [data-name]')).toHaveAttribute('placeholder', 'NOME ARCHIVIO');
-    await expect(page.locator('#pb-terminals-popup [data-scan]')).toHaveText('◎ SCANSIONA QR');
+
+    // The filter and the add button are on the panel; the name input and the
+    // scanner are not, until `+ AGGIUNGI TERMINALE` opens them.
+    await expect(page.locator('#pb-terminals-popup [data-term-search]')).toHaveAttribute('placeholder', 'cerca…');
+    await expect(page.locator('#pb-terminals-popup [data-term-add]')).toHaveText('+ AGGIUNGI TERMINALE');
+    await expect(page.locator('#pb-terminals-popup [data-name]')).toHaveCount(0);
+    await expect(page.locator('#pb-terminals-popup [data-scan]')).toHaveCount(0);
+    await openAdd(page);
+    const add = page.locator('#pb-term-add-popup');
+    await expect(add.locator('.pb-popup-title')).toHaveText('AGGIUNGI ARCHIVIO');
+    await expect(add.locator('[data-name]')).toHaveAttribute('placeholder', 'NOME ARCHIVIO');
+    await expect(add.locator('[data-scan]')).toHaveText('◎ SCANSIONA QR');
+    // Back closes only the add popup.
+    await page.goBack();
+    await expect(add).toHaveCount(0);
+    await expect(page.locator('#pb-terminals-popup')).toBeVisible();
+  });
+
+  test('the filter narrows the list by title, accent- and case-insensitively', async ({ page }) => {
+    await setup(page, { terminals: [PUBLIC_T, HIDDEN_T, { ...LOCKED_T, title: 'Diário Privato' }] });
+    await login(page);
+    await openPopup(page);
+    await filter(page, 'DIARIO');
+    await expect(page.locator('#pb-terminals-popup .pb-term-row')).toHaveCount(1);
+    await expect(row(page, 'Diário Privato')).toBeVisible();
+    // Focus survives the repaint.
+    await expect(page.locator('#pb-terminals-popup [data-term-search]')).toBeFocused();
+    await filter(page, 'zzz');
+    await expect(page.locator('#pb-terminals-popup .pb-term-row')).toHaveCount(0);
+    await expect(page.locator('#pb-terminals-popup [data-no-results]')).toHaveText('NESSUN RISULTATO');
+    await filter(page, '');
+    await expect(page.locator('#pb-terminals-popup .pb-term-row')).toHaveCount(3);
+  });
+
+  test('the personal row stays pinned first while filtering', async ({ page }) => {
+    await setup(page);
+    await openSheet(page);
+    await openPopup(page);
+    await filter(page, 'bollettino');
+    const rows = page.locator('#pb-terminals-popup .pb-term-row');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toHaveAttribute('data-personal', '');
+    await expect(rows.nth(1)).toContainText('Bollettino');
   });
 
   test('on the sheet the owner gets the personal row first, with no ◈', async ({ page }) => {
@@ -152,13 +207,14 @@ test.describe('TERMINALI popup', () => {
     await expect(page.locator('#pb-terminals-popup [data-empty]')).toHaveText('NESSUN ARCHIVIO NOTO');
   });
 
-  test('a list failure shows an error but keeps the input and scanner', async ({ page }) => {
+  test('a list failure shows an error but keeps the add button, input and scanner', async ({ page }) => {
     await setup(page, { terminals: 500 });
     await login(page);
     await openPopup(page);
     await expect(page.locator('#pb-terminals-popup [data-error]')).toBeVisible();
-    await expect(page.locator('#pb-terminals-popup [data-name]')).toBeVisible();
-    await expect(page.locator('#pb-terminals-popup [data-scan]')).toBeVisible();
+    await openAdd(page);
+    await expect(page.locator('#pb-term-add-popup [data-name]')).toBeVisible();
+    await expect(page.locator('#pb-term-add-popup [data-scan]')).toBeVisible();
   });
 
   test('tapping a row opens the emulator with a handoff, without resolve', async ({ page, context }) => {
@@ -202,6 +258,8 @@ test.describe('hidden-name lookup and result popup', () => {
     await expect(result.locator('[data-status]')).toHaveText('◉ ARCHIVIO AGGIUNTO');
     await expect(result).toContainText('Archivio Nuovo');
     await expect(result.getByRole('button', { name: '▸ APRI ORA' })).toBeVisible();
+    // A found archive closes the add popup: the result sits over the list.
+    await expect(page.locator('#pb-term-add-popup')).toHaveCount(0);
     await result.getByRole('button', { name: '✕ PIÙ TARDI' }).click();
     await expect(result).toHaveCount(0);
     await expect(page.locator('#pb-terminals-popup')).toBeVisible();
@@ -234,6 +292,9 @@ test.describe('hidden-name lookup and result popup', () => {
       await expect(result.locator('[data-status]')).toHaveText(line);
       await expect(result.getByRole('button', { name: '▸ APRI ORA' })).toHaveCount(0);
       await expect(result.getByRole('button', { name: '✕ CHIUDI' })).toBeVisible();
+      // A miss keeps the add popup, with the typed name, under the result.
+      await result.getByRole('button', { name: '✕ CHIUDI' }).click();
+      await expect(page.locator('#pb-term-add-popup [data-name]')).toHaveValue('nope');
     });
   }
 
@@ -384,7 +445,7 @@ test.describe('scanner: decoding', () => {
     await trackStreams(page);
     await login(page);
     await openPopup(page);
-    await page.locator('#pb-terminals-popup [data-scan]').click();
+    await openScan(page);
     await expect(page.locator('#pb-term-result-popup [data-status]')).toHaveText('◉ ARCHIVIO AGGIUNTO', { timeout: 15_000 });
     await expect(page.locator('#pb-term-scanner-popup')).toHaveCount(0);
     expect(calls.resolve).toEqual([{ hiddenId: 'vault-101' }]);
@@ -397,7 +458,7 @@ test.describe('scanner: decoding', () => {
     const calls = await setup(page, { resolve: () => ({ status: 200, body: { ...PUBLIC_T, status: 'known' } }) });
     await login(page);
     await openPopup(page);
-    await page.locator('#pb-terminals-popup [data-scan]').click();
+    await openScan(page);
     await expect(page.locator('#pb-term-result-popup [data-status]')).toHaveText('ARCHIVIO GIÀ NOTO', { timeout: 15_000 });
     expect(calls.resolve).toEqual([{ terminalId: 'term-pub' }]);
   });
@@ -407,7 +468,7 @@ test.describe('scanner: decoding', () => {
     const calls = await setup(page);
     await login(page);
     await openPopup(page);
-    await page.locator('#pb-terminals-popup [data-scan]').click();
+    await openScan(page);
     await expect(page.locator('#pb-term-result-popup [data-status]')).toHaveText('QR NON VALIDO', { timeout: 15_000 });
     expect(calls.resolve).toEqual([]);
   });
@@ -417,7 +478,7 @@ test.describe('scanner: decoding', () => {
     const calls = await setup(page);
     await login(page);
     await openPopup(page);
-    await page.locator('#pb-terminals-popup [data-scan]').click();
+    await openScan(page);
     await expect(page.locator('#pb-term-result-popup [data-status]')).toHaveText('ALTRA CAMPAGNA', { timeout: 15_000 });
     expect(calls.resolve).toEqual([]);
   });
@@ -433,7 +494,7 @@ test.describe('scanner: lifecycle', () => {
     await trackStreams(page);
     await login(page);
     await openPopup(page);
-    await page.locator('#pb-terminals-popup [data-scan]').click();
+    await openScan(page);
     await expect.poll(() => acquired(page)).toBe(1);
     await expect.poll(() => liveTracks(page)).toBe(1);
     await page.locator('#pb-term-scanner-popup [data-close]').click();
@@ -448,7 +509,7 @@ test.describe('scanner: lifecycle', () => {
     await trackStreams(page);
     await login(page);
     await openPopup(page);
-    await page.locator('#pb-terminals-popup [data-scan]').click();
+    await openScan(page);
     await expect.poll(() => liveTracks(page)).toBe(1);
     await page.goBack();
     await expect(page.locator('#pb-term-scanner-popup')).toHaveCount(0);
@@ -464,6 +525,60 @@ test('a denied camera shows ACCESSO CAMERA NEGATO', async ({ page }) => {
   });
   await login(page);
   await openPopup(page);
-  await page.locator('#pb-terminals-popup [data-scan]').click();
+  await openScan(page);
   await expect(page.locator('#pb-term-scanner-popup [data-status]')).toHaveText('ACCESSO CAMERA NEGATO');
+});
+
+// ── INFO › Terminali ───────────────────────────────────────────────
+
+test.describe('INFO › Terminali subtab', () => {
+  const tab = (page: Page) => page.locator('#pb-sheet-content [data-terminals-panel]');
+  const tabRow = (page: Page, title: string) =>
+    tab(page).locator('.pb-term-row', { has: page.locator('.pb-term-open', { hasText: title }) });
+
+  test('INFO lands on Terminali, which renders the same panel inline', async ({ page }) => {
+    await setup(page);
+    await openSheet(page);
+    await page.locator('.pb-tab', { hasText: 'INFO' }).click();
+    await expect(page.locator('.pb-subtab')).toHaveText(['Terminali', 'Codex', 'Quest', 'Note']);
+    await expect(page.locator('.pb-subtab.active')).toHaveText('Terminali');
+    await expect(tab(page).locator('.pb-term-row').first()).toHaveAttribute('data-personal', '');
+    await expect(tabRow(page, 'Bollettino')).toBeVisible();
+    await expect(tabRow(page, 'Registro').locator('[data-share]')).toHaveCount(1);
+    await expect(tab(page).locator('[data-name]')).toHaveCount(0);
+  });
+
+  test('a row opens the emulator with a handoff', async ({ page, context }) => {
+    await setup(page);
+    await openSheet(page);
+    await gotoTab(page, 'INFO', 'Terminali');
+    const url = await capturePopup(context, () => tabRow(page, 'Registro').locator('.pb-term-open').click());
+    expect(url).toBe(`${ORIGIN}/?c=camp-1&t=term-hid#handoff=HANDOFF123`);
+  });
+
+  test('the filter survives a tab switch', async ({ page }) => {
+    await setup(page);
+    await openSheet(page);
+    await gotoTab(page, 'INFO', 'Terminali');
+    await tab(page).locator('[data-term-search]').fill('regis');
+    await expect(tab(page).locator('.pb-term-row:not([data-personal])')).toHaveCount(1);
+    await gotoTab(page, 'STATS');
+    await gotoTab(page, 'INFO', 'Terminali');
+    await expect(tab(page).locator('[data-term-search]')).toHaveValue('regis');
+    await expect(tab(page).locator('.pb-term-row:not([data-personal])')).toHaveCount(1);
+  });
+
+  test('adding from the subtab refreshes its list', async ({ page }) => {
+    const added = { id: 'term-new', title: 'Archivio Nuovo', isPublic: false, hiddenId: 'nuovo', shareable: true, status: 'added' };
+    await setup(page, { resolve: () => ({ status: 200, body: added }) });
+    await openSheet(page);
+    await gotoTab(page, 'INFO', 'Terminali');
+    await expect(tabRow(page, 'Bollettino')).toBeVisible();
+    await tab(page).locator('[data-term-add]').click();
+    await page.locator('#pb-term-add-popup [data-name]').fill('nuovo');
+    await page.locator('#pb-term-add-popup [data-name-form] button[type=submit]').click();
+    await expect(page.locator('#pb-term-result-popup [data-status]')).toHaveText('◉ ARCHIVIO AGGIUNTO');
+    await page.locator('#pb-term-result-popup').getByRole('button', { name: '✕ PIÙ TARDI' }).click();
+    await expect(tabRow(page, 'Archivio Nuovo')).toBeVisible();
+  });
 });

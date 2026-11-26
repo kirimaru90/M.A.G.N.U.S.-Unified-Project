@@ -13,6 +13,7 @@ import { renderDiceTab, newDiceState } from '../tabs/dice.js';
 import { renderNotesTab } from '../tabs/notes.js';
 import { renderQuestsTab } from '../tabs/quests.js';
 import { renderCodexTab } from '../tabs/codex.js';
+import { renderTerminalsTab } from '../tabs/terminals.js';
 import { renderMapTab } from '../tabs/map.js';
 import { getPrefs } from '../state/prefs.js';
 import { requestWakeLock, releaseWakeLock } from '../engine/device.js';
@@ -24,7 +25,7 @@ import { requestWakeLock, releaseWakeLock } from '../engine/device.js';
 // including Vari (`misc`).
 //
 // Salute leads STATS, so a freshly opened sheet lands on it; INFO groups the
-// read-mostly screens (codex, quest log and notes), Codex first.
+// read-mostly screens (terminals, codex, quest log and notes), Terminali first.
 const TAB_TREE = [
     { key: 'stats', label: 'STATS', subtabs: [
         { key: 'health', label: 'Salute', render: renderHealthTab },
@@ -40,6 +41,7 @@ const TAB_TREE = [
     ] },
     { key: 'dice', label: 'DADI', render: renderDiceTab },
     { key: 'info', label: 'INFO', subtabs: [
+        { key: 'terminals', label: 'Terminali', render: renderTerminalsTab },
         { key: 'codex', label: 'Codex', render: renderCodexTab },
         { key: 'quests', label: 'Quest', render: renderQuestsTab },
         { key: 'notes', label: 'Note', render: renderNotesTab },
