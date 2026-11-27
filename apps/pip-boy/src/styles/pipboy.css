@@ -359,8 +359,12 @@ body {
     background: repeating-linear-gradient(90deg, #2a2f22 0 3px, #12140d 3px 6px);
 }
 
-/* `⌨` sits right of the grille, beside `✎`: the grille gives up the width. */
+/* `⌨` sits right of the grille, beside `✎`: the grille gives up the width.
+   Hidden for now (the `hidden` attribute in index.html): `.pb-knob` sets
+   `display: flex`, so the attribute needs this rule to take effect. Remove the
+   attribute to bring the knob back; its wiring in chrome.js stays live. */
 #pb-terminal-knob { margin-right: 10px; }
+#pb-terminal-knob[hidden] { display: none; }
 
 /* Lit state, shared by the three bezel controls: each carries its own "on" light
    directly on its own body — solid phosphor fill with a glow — rather than

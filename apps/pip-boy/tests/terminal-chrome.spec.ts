@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { stubEnvironment, login, makeCharacter, seedDice, seedPrefs, rollAndSettle } from './fixtures';
+import { stubEnvironment, login, makeCharacter, seedDice, seedPrefs, rollAndSettle, revealTerminalKnob } from './fixtures';
 
 /**
  * The only elements permitted a non-zero border-radius. The status LED is
@@ -27,9 +27,31 @@ async function openSheet(page: Page) {
 
 // ── 4.T.1 CRT layers + bezel ────────────────────────────────────────
 
+test('the ⌨ knob ships hidden: the visible bezel is ⚙, the grille and ✎', async ({ page }) => {
+  await stubEnvironment(page);
+
+  const assertHidden = async () => {
+    const knob = page.locator('#pb-terminal-knob');
+    await expect(knob).toHaveCount(1);
+    await expect(knob).toHaveAttribute('hidden', '');
+    await expect(knob).toBeHidden();
+    expect(await knob.boundingBox()).toBeNull();
+    const visible = await page.locator('.pb-bezel > *').evaluateAll((els) =>
+      els.filter((el) => (el as HTMLElement).offsetParent !== null).map((el) => el.id || el.className),
+    );
+    expect(visible).toEqual(['pb-config-knob', 'pb-grille', 'pb-editor-toggle']);
+  };
+
+  await page.goto('/index.html');
+  await assertHidden();
+  await openSheet(page);
+  await assertHidden();
+});
+
 test('the bottom bezel renders the ⚙ knob, a ridged grille, the ⌨ knob and the ✎ knob', async ({ page }) => {
   await stubEnvironment(page);
   await page.goto('/index.html');
+  await revealTerminalKnob(page);
 
   await expect(page.locator('.pb-bezel')).toBeVisible();
   // Exactly four children, in order: the ⚙ knob, the grille, the ⌨ knob, the ✎ knob.
@@ -57,6 +79,7 @@ test('the bottom bezel renders the ⚙ knob, a ridged grille, the ⌨ knob and t
 test('the bezel controls are at least 36px tap targets on every viewport', async ({ page }) => {
   await stubEnvironment(page);
   await page.goto('/index.html');
+  await revealTerminalKnob(page);
 
   for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(size);
@@ -121,6 +144,7 @@ test('the config knob and editor knob glyphs stay fully contained, and swap colo
   };
 
   await containment('#pb-config-knob');
+  await revealTerminalKnob(page);
   await containment('#pb-terminal-knob');
   await containment('#pb-editor-toggle');
 
@@ -266,6 +290,7 @@ test('the ⌨ knob is dimmed and inert without a campaign, active on the dossier
   await stubEnvironment(page);
   await page.goto('/index.html');
 
+  await revealTerminalKnob(page);
   const knob = page.locator('#pb-terminal-knob');
   await expect(knob).toBeDisabled();
   expect(await knob.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.5');
@@ -274,6 +299,7 @@ test('the ⌨ knob is dimmed and inert without a campaign, active on the dossier
 
   await login(page);
   await expect(page.locator('#pb-char-list')).toBeVisible();
+  await revealTerminalKnob(page);
   await expect(knob).toBeEnabled();
   const idle = await knob.evaluate((el) => getComputedStyle(el).color);
   await knob.click();

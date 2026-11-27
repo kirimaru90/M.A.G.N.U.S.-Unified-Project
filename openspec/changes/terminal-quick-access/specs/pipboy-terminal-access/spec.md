@@ -1,6 +1,8 @@
 ## ADDED Requirements
 
 ### Requirement: Terminal knob opens the TERMINALI popup
+The `⌨` knob is currently hidden (per `pipboy-terminal-chrome`); the behaviour below applies whenever the knob is shown, and its code SHALL stay in place. While it is hidden, `INFO › Terminali` is the entry point to the known-terminals panel.
+
 The `⌨` bezel knob (per `pipboy-terminal-chrome`) SHALL be active on every screen that has a current campaign (the dossier and the sheet), and dimmed and inert elsewhere. Activating it SHALL open a popup built from the shared popup vocabulary (`.pb-popup-overlay > .pb-popup` with `.pb-popup-close` `✕`, `.pb-popup-title` `TERMINALI`, `.pb-popup-body`). The knob SHALL be lit while this popup, or any popup opened from it, is open. Android back and `✕` SHALL close only the topmost popup, through the existing back handling.
 
 #### Scenario: Knob opens the popup on the sheet
@@ -166,7 +168,7 @@ Activating `◈` on a row SHALL open a share popup in the shared popup shell, ti
 - **THEN** the QR decodes to `<terminalOrigin>/?c=C&t=P`
 
 ### Requirement: INFO › Terminali subtab
-The sheet SHALL host the known-terminals panel as the `INFO › Terminali` subtab, the first `INFO` subtab (per `pipboy-sheet-navigation`). It SHALL render the same panel as the `TERMINALI` popup for the sheet's campaign and character, with the same personal-row rule, filter, `+ AGGIUNGI TERMINALE`, row opening and `◈` sharing. The list SHALL be fetched on each render of the subtab. The filter text SHALL survive tab switches for the life of the sheet. The `⌨` knob SHALL keep opening the `TERMINALI` popup on the sheet as well.
+The sheet SHALL host the known-terminals panel as the `INFO › Terminali` subtab, the first `INFO` subtab (per `pipboy-sheet-navigation`). It SHALL render the same panel as the `TERMINALI` popup for the sheet's campaign and character, with the same personal-row rule, filter, `+ AGGIUNGI TERMINALE`, row opening and `◈` sharing. The list SHALL be fetched on each render of the subtab. The filter text SHALL survive tab switches for the life of the sheet. The `⌨` knob, when shown, SHALL keep opening the `TERMINALI` popup on the sheet as well; while it is hidden this subtab is the only entry point.
 
 #### Scenario: INFO lands on Terminali
 - **WHEN** the owner selects `INFO` for the first time on a sheet

@@ -2,7 +2,7 @@ import { test as base, expect, chromium, type Page, type BrowserContext } from '
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stubEnvironment, login, openSheet, makeCharacter, gotoTab } from './fixtures';
+import { stubEnvironment, login, openSheet, makeCharacter, gotoTab, revealTerminalKnob } from './fixtures';
 
 // `camera(file)` gives a page in a dedicated Chromium whose fake camera shows
 // `file`: launch flags cannot change per describe block, so each camera test
@@ -88,6 +88,7 @@ async function setup(
 }
 
 async function openPopup(page: Page) {
+  await revealTerminalKnob(page);
   await page.locator('#pb-terminal-knob').click();
   await expect(page.locator('#pb-terminals-popup')).toBeVisible();
   await expect(page.locator('#pb-terminals-popup [data-list] .pb-term-row, #pb-terminals-popup [data-empty], #pb-terminals-popup [data-error]').first()).toBeVisible();

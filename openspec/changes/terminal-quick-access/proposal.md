@@ -5,6 +5,7 @@ At the table, reaching a RobCo terminal is slow. A player has to leave the Pip-B
 ## What Changes
 
 - **Pip-Boy `⌨` bezel knob** opens a `TERMINALI` popup. The popup lists the player's personal sheet (`SCHEDA PERSONALE`) and every terminal the player can see in the current campaign (public, plus hidden ones already unlocked). A `cerca…` filter narrows the list by title, as in the codex. A `+ AGGIUNGI TERMINALE` button opens the hidden-archive name input and a `◎ SCANSIONA QR` camera scanner (vendored `jsQR`).
+- **The `⌨` knob ships hidden**: it stays in `index.html` with its `hidden` attribute and its wiring in `chrome.js`, so the visible bezel keeps `⚙`, the grille and `✎`. Removing the attribute brings it back.
 - **INFO › Terminali**: the same panel is also the first `INFO` subtab of the sheet, ahead of Codex, Quest and Note.
 - **One result popup** for both a typed name and a scanned QR: `ARCHIVIO AGGIUNTO` / `ARCHIVIO GIÀ NOTO` / `ARCHIVIO NON TROVATO` / `ALTRA CAMPAGNA` / `QR NON VALIDO` / `COLLEGAMENTO FALLITO`. When the archive is found, the popup offers `▸ APRI ORA` and `✕ PIÙ TARDI`. All popups reuse the existing `.pb-popup` style.
 - **Sharing from the Pip-Boy**: every visible terminal except the personal sheet has a `◈` control that opens a popup showing a QR code for it. The QR is drawn by a vendored encoder, unless the terminal's author has disabled sharing.

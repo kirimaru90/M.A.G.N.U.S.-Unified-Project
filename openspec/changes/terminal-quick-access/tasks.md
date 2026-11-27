@@ -83,3 +83,8 @@
 - [x] 11.2 `src/engine/terminal-access/add-popup.js`: the `AGGIUNGI ARCHIVIO` popup with the name input and `◎ SCANSIONA QR`; it closes on `added`/`known` and stays open on any other outcome. `popup.js` now only mounts the panel
 - [x] 11.3 `src/tabs/terminals.js` and `src/screens/sheet.js`: `INFO › Terminali` as the first INFO subtab, with the filter kept per sheet; add the new modules to the `sw.js` shell list
 - [x] 11.4 Tests: extend `tests/terminal-access.spec.ts` (filter, no results, pinned personal row, the add popup and back, a found archive closing it, a miss keeping it, the subtab landing, opening and filter persistence, adding from the subtab); update `tests/two-level-nav.spec.ts` for the four INFO subtabs and the traversal order. Run `npx playwright test` (570 passed)
+
+## 12. Pip-Boy — hide the `⌨` bezel knob
+
+- [x] 12.1 `index.html`: add `hidden` to `#pb-terminal-knob`; `pipboy.css`: `#pb-terminal-knob[hidden] { display: none; }` (`.pb-knob` sets `display: flex`). Keep the markup, the `chrome.js` wiring and the popup modules unchanged
+- [x] 12.2 Tests: `tests/terminal-chrome.spec.ts` asserts the knob is hidden on the login screen, the dossier and the sheet, with the visible bezel `⚙ grille ✎`; the knob-specific chrome tests and `openPopup` in `tests/terminal-access.spec.ts` reveal the knob first (`revealTerminalKnob`), so the dormant code stays covered. Run `npx playwright test tests/terminal-chrome.spec.ts tests/terminal-access.spec.ts`

@@ -9,6 +9,8 @@ The page SHALL centre a fixed-aspect portrait terminal case:
 - **Screen**: `border-radius: 14px`, `2px solid #05170c`, `overflow: hidden`.
 - **Bottom bezel** (below the screen): exactly four elements, left to right: a circular **knob** that is the `⚙` settings control (per `pipboy-settings`); a ridged speaker grille built from repeating-linear-gradient stripes 6px tall with `border-radius: 3px`, which takes all remaining width; a second circular **knob** that is the `⌨` terminal control (per `pipboy-terminal-access`); and a third circular **knob** that is the `✎` editor toggle. The three knobs SHALL look identical (same size, shape, radial-gradient `#3a4030`→`#14170f` body, border `#444a37`) and differ only in their glyph. The `⌨` glyph SHALL be rendered with text presentation (followed by U+FE0E) so no platform draws it as an emoji. There SHALL be no decorative, non-interactive knob. Each knob SHALL be at least `36px` in diameter (nominally `38px`), on every device and input type, with its glyph fully contained within it. The `⌨` and `✎` knobs are present on every screen; on screens where their capability is unavailable (for `⌨`: no current campaign; for `✎`: screens other than the sheet, or a sheet viewer without write permission) they render their glyph dimmed but do not respond to activation.
 
+The `⌨` knob SHALL ship **hidden** for now: it stays in the markup with its wiring intact, carries the `hidden` attribute and renders nothing (no box, no width taken from the grille), so the visible bezel is `⚙`, the grille and `✎`. Removing the attribute SHALL restore the four-element bezel described above with no other change. While hidden, the terminals stay reachable from `INFO › Terminali`.
+
 The larger controls SHALL NOT take height from the screen: the vertical band from the screen's bottom edge to the case's bottom edge SHALL stay `56px` (excluding any bottom safe-area inset the case absorbs per `pipboy-responsive-shell`), with the gap between screen and bezel and the bezel's own padding reduced to make room for the taller controls.
 
 The bottom bezel SHALL be rendered on every screen, and SHALL live **inside** the constraints of `pipboy-responsive-shell`: it must not cause page-level scroll, and `.pb-case`'s rendered bounding box must remain a function of viewport size and orientation only, never of which screen is mounted.
@@ -16,7 +18,12 @@ The bottom bezel SHALL be rendered on every screen, and SHALL live **inside** th
 #### Scenario: Bottom bezel is rendered
 
 - **WHEN** any screen is mounted
-- **THEN** the case renders the `⚙` knob, a ridged speaker grille, the `⌨` knob and the `✎` knob beneath the screen, and no other knob
+- **THEN** the case renders the `⚙` knob, a ridged speaker grille and the `✎` knob beneath the screen; the `⌨` knob is in the markup between the grille and `✎` but hidden, and no other knob exists
+
+#### Scenario: The hidden terminal knob takes no space
+
+- **WHEN** any screen is mounted, on the dossier or the sheet as well
+- **THEN** `#pb-terminal-knob` carries `hidden`, is not visible, has no bounding box, and is not in the tab order
 
 #### Scenario: The three knobs are the only bezel controls
 

@@ -742,6 +742,15 @@ export async function login(page: Page) {
 }
 
 /**
+ * The `⌨` bezel knob ships hidden (its code stays live). Tests that cover the
+ * knob and the popup it opens drop the attribute first. Call it after every
+ * navigation: `login` reloads the page.
+ */
+export async function revealTerminalKnob(page: Page) {
+  await page.locator('#pb-terminal-knob').evaluate((el) => el.removeAttribute('hidden'));
+}
+
+/**
  * Log in and open the default character's sheet. With one stubbed campaign the
  * picker is skipped, so this lands on the dossier and clicks straight through.
  */
